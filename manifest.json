@@ -1,0 +1,27 @@
+{
+  "name": "할 일 · 피클 연동",
+  "short_name": "할 일",
+  "description": "GitHub 비공개 저장소(todo-data)와 동기화되는 할 일 관리 웹앱. 피클 미니앱과 같은 목록을 씁니다.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192" role="img" aria-label="할 일">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#4f46e5"/>
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="44" fill="url(#bg)"/>
+  <rect x="44" y="38" width="104" height="116" rx="18" fill="#ffffff" opacity="0.96"/>
+  <g stroke="#4f46e5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M64 74l7 7 12-13"/>
+    <path d="M64 106l7 7 12-13"/>
+    <path d="M64 138l7 7 12-13"/>
+  </g>
+  <g stroke="#c7d2fe" stroke-width="7" stroke-linecap="round">
+    <path d="M95 74h32"/>
+    <path d="M95 106h26"/>
+    <path d="M95 138h32"/>
+  </g>
+</svg>
