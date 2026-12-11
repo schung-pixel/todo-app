@@ -262,9 +262,11 @@
     max-width:520px;margin:0 auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));
     background:var(--surface);border:1px solid var(--line);border-bottom:0;
     border-radius:20px 20px 0 0;box-shadow:var(--sheet);
-    transform:translateY(102%);transition:transform .22s cubic-bezier(.22,.9,.24,1);
+    max-height:88vh;overflow-y:auto;
+    transform:translateY(102%);visibility:hidden;
+    transition:transform .22s cubic-bezier(.22,.9,.24,1),visibility 0s linear .22s;
   }
-  .sheet.on{transform:none}
+  .sheet.on{transform:none;visibility:visible;transition:transform .22s cubic-bezier(.22,.9,.24,1),visibility 0s}
   .sheet .sh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
   .sheet h2{margin:0;font-size:14px;font-weight:700;letter-spacing:-.02em}
   .sheet .x{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--muted);font-size:16px}
