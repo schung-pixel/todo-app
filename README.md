@@ -1,10 +1,22 @@
-# todo-app — 할 일 관리 웹앱 (피클 연동)
+# todo-app — 할 일 관리 웹앱 (피클 연동, Things 3 스타일)
 
 비공개 저장소 [`schung-pixel/todo-data`](https://github.com/schung-pixel/todo-data) 의 `todos.json` 을 GitHub REST API 로 직접 읽고 쓰는 정적 웹앱입니다. 피클 미니앱(`todo-board`)과 **같은 목록**을 공유합니다.
 
 - 앱 주소: https://schung-pixel.github.io/todo-app/
 - 데이터: `todo-data` 저장소 `todos.json` (Private)
 - 구성: `index.html` (단일 파일) · `manifest.json` · `icon.svg`
+
+## 화면
+
+Things 3 를 참고한 구성입니다.
+
+- **보기**: 받은편지함(전체 남은 일) · 오늘 · 예정 · 언제든 · 완료(Logbook)
+  - 넓은 화면(≥900px)은 왼쪽 사이드바 + 오른쪽 종이 카드의 2단, 휴대폰은 상단 뷰 칩
+- **인라인 편집 카드**: 할 일을 탭하면 그 자리에서 흰 카드가 펼쳐지며 메모 · 체크리스트 · When(언제) · 마감일 · 분류를 바로 고칠 수 있습니다. 입력은 자동 저장.
+- **Heading**: 받은편지함·언제든은 분류(업무/금융/생활/세무/기타), 예정은 날짜별 파란 Heading 으로 묶입니다.
+- **Magic Plus(+)**: 오른쪽 아래 파란 + 로 빠른 추가 시트(When·마감·분류 지정 가능).
+- **Quick Find**: 제목 · 메모 · 분류 · 체크리스트 항목을 즉시 검색.
+- **테마**: 시스템 / 라이트 / 다크 (설정 또는 사이드바 아이콘).
 
 ## 처음 한 번만
 
@@ -18,13 +30,33 @@
 
 ## 동작
 
-- 추가 · 완료 토글 · 삭제 → `todos.json` 을 읽어 고친 뒤 커밋(PUT). 다른 곳에서 먼저 저장해 충돌(409/422)이 나면 최신본을 다시 읽어 같은 작업을 재적용하고 저장합니다.
-- 새로고침: 상단 상태 칩 → 설정 → **지금 동기화**, 또는 탭으로 돌아올 때(`visibilitychange`)·창 포커스 시 자동 재조회.
-- 테마: 시스템 / 라이트 / 다크 3단 (헤더 아이콘 또는 설정에서 선택).
-- `todos.json` 형식:
+- 추가 · 완료 토글 · 삭제 · 수정 → `todos.json` 을 읽어 고친 뒤 커밋(PUT). 다른 곳에서 먼저 저장해 충돌(409/422)이 나면 최신본을 다시 읽어 같은 작업을 재적용하고 저장합니다.
+- 새로고침: 설정 → **지금 동기화**, 또는 탭으로 돌아올 때(`visibilitychange`) 자동 재조회.
+- `todos.json` 형식 (새 필드는 없어도 동작합니다):
 
 ```json
 [
-  { "id": "20261211-1551", "title": "한상훈 이승우 저녁 잡기", "due": "", "category": "업무", "done": false, "createdAt": "2026-12-11" }
+  {
+    "id": "20261211-1551",
+    "title": "한상훈 이승우 저녁 잡기",
+    "due": "",
+    "category": "업무",
+    "done": false,
+    "createdAt": "2026-12-11",
+    "notes": "",
+    "checklist": [{ "id": "c1", "text": "장소 정하기", "done": false }],
+    "when": "2026-12-15",
+    "evening": false,
+    "deadline": "2026-12-20"
+  }
 ]
 ```
+
+| 필드 | 뜻 |
+| --- | --- |
+| `due` | 마감일(기존 필드). `deadline` 과 같은 값으로 유지됩니다. |
+| `deadline` | 마감일 `YYYY-MM-DD` |
+| `when` | 언제 할지 — `YYYY-MM-DD`, `someday`, 빈 값(날짜 없음) |
+| `evening` | `when` 이 오늘일 때 저녁 구분 |
+| `notes` | 메모 |
+| `checklist` | `[{id, text, done}]` |
