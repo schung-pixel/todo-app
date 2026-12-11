@@ -861,7 +861,7 @@
   var bannerKey = "";
   function renderBanner(){
     var pat = getPat();
-    var key = !pat ? "nopat" : (syncState === "error" ? "err:" + lastError : "ok:" + syncState);
+    var key = !pat ? ("nopat:" + lastError) : (syncState === "error" ? "err:" + lastError : "ok:" + syncState);
     if(key === bannerKey) return;   /* 같은 상태면 다시 그리지 않아 입력 중인 토큰을 지키고, 상태가 바뀔 때만 갱신 */
     bannerKey = key;
     if(!pat){
@@ -873,7 +873,8 @@
         + '<input class="field-in" id="bannerPat" type="password" placeholder="github_pat_… (토큰)" autocomplete="off" spellcheck="false" aria-label="GitHub 토큰">'
         + '<div class="acts"><button class="btn pri" type="button" id="bannerSave">연결하기</button>'
         + '<a class="btn ghost" href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">토큰 발급 ↗</a></div>'
-        + '<p class="hint">Repository access: <b>Only select repositories</b> → <code>todo-data</code><br>Permissions: <b>Contents — Read and write</b> (그 외 권한은 필요 없어요)</p>';
+        + '<p class="hint">Repository access: <b>Only select repositories</b> → <code>todo-data</code><br>Permissions: <b>Contents — Read and write</b> (그 외 권한은 필요 없어요)</p>'
+        + (lastError ? '<p class="hint" style="color:var(--rose);font-weight:600">' + esc(lastError) + "</p>" : "");
       var bp = document.getElementById("bannerSave");
       if(bp) bp.addEventListener("click", function(){
         var v = document.getElementById("bannerPat").value || "";
