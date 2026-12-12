@@ -731,6 +731,15 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
     transform:translateY(14px);transition:transform .2s ease,opacity .2s ease,bottom .18s ease,visibility 0s linear .2s}
   .modal.qadd.on{transform:none;transition:transform .2s ease,opacity .2s ease,bottom .18s ease,visibility 0s}
 }
+
+/* 하단 탭: 선택 음영 없음, 개수는 iOS 알림 배지처럼 빨간 원에 흰 숫자 */
+@media (max-width:899px){
+  .mv,.mv.on,.mv:active{background:none!important}
+  .mv .ct,.mv.on .ct{top:-2px;right:calc(50% - 24px);min-width:19px;height:19px;padding:0 5px;border-radius:10px;
+    background:#FF3B30;color:#fff;font-size:11.5px;font-weight:700;line-height:19px;letter-spacing:-.01em;
+    box-shadow:0 0 0 2px var(--paper);font-variant-numeric:tabular-nums}
+  .mv .ct:empty,.mv .ct[data-zero]{display:none}
+}
 </style>
 </head>
 <body>
