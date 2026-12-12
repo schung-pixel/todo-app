@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="description" content="GitHub 저장소(todo-data)와 동기화되는 할 일 관리 웹앱. 피클 미니앱과 같은 목록을 씁니다.">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json?v=3">
 <link rel="icon" href="icon.svg?v=3" type="image/svg+xml">
 <link rel="icon" href="icon-192.png?v=3" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon-192.png?v=3">
@@ -2907,7 +2907,7 @@ window.__THINGS__ = { refresh: refresh, render: render, toast: toast, state: sta
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(function () {});
   });
 }
 </script>
