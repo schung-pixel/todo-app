@@ -41,6 +41,7 @@ Things 3 를 참고한 구성입니다.
   - `#업무` 같은 태그로 분류를 정하고, 태그가 없으면 낱말로 추정합니다(칩에 "추정" 표시). 칩을 누르면 그 해석을 해제하고 원문을 제목에 남깁니다.
   - 오후 3시 같은 시각은 저장할 필드가 없어 제목에 남깁니다.
 - **AI 보조 해석(선택)**: 설정에 Anthropic API 키를 넣으면, 규칙으로 풀지 못한 표현(설날 전에, 다음 분기 초 등)이 있을 때만 Claude API(`claude-haiku-5-5`)로 해석합니다. 키는 그 브라우저의 localStorage(`todo:aikey`)에만 저장되고 api.anthropic.com 외에는 보내지 않습니다.
+- **언어**: 설정 → 언어에서 한국어와 English 중 고릅니다. 처음에는 휴대폰 언어를 따라가고(한국어가 아니면 영어), 고른 언어는 이 브라우저에 기억합니다(`todo:lang`). 분류 저장값(업무, 금융, 생활, 세무, 기타)은 피클 미니앱과 공유하므로 그대로 두고 화면 표시만 Work, Finance, Personal, Tax, Other 로 바꿉니다. 자연어 입력은 언어와 관계없이 한국어와 영어 표현(tomorrow, next Fri, by Friday, Dec 20, in 3 days, tonight, someday, #work 등)을 모두 해석합니다.
 - `todos.json` 형식 (새 필드는 없어도 동작합니다):
 
 ```json

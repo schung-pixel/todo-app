@@ -790,6 +790,8 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
 .qa-ic.open{background:var(--side);color:var(--ink)}
 .qa-ic.set.open{background:var(--blue);color:#fff}
 .qa-ic.dl.set.open{background:var(--flag);color:#fff}
+
+#aiClear[hidden],.btn[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -946,6 +948,14 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
   </div>
 
   <div class="srow">
+    <span class="k">언어</span>
+    <div class="seg3" id="langSeg">
+      <button type="button" data-lang="ko" lang="ko">한국어</button>
+      <button type="button" data-lang="en" lang="en">English</button>
+    </div>
+  </div>
+
+  <div class="srow">
     <span class="k">GitHub 연결</span>
     <span class="v" id="setConn">확인 중</span>
   </div>
@@ -986,6 +996,109 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
 
 <div class="toast" id="toast"><span id="toastMsg">삭제했어</span><button type="button" id="toastBtn" hidden>실행취소</button></div>
 
+<script>
+/* ── 언어(한국어, English) ──────────────────────────────
+   원문(한국어)을 키로 쓰는 사전. L("문구") 는 영어 모드일 때 사전의 영어를 돌려준다.
+   LT("{n}개 남음", {n: 3}) 처럼 자리표시자를 채울 수 있다.
+   분류 값(업무, 금융…)은 피클 미니앱과 공유하는 저장값이라 그대로 두고 화면 표시만 번역한다. */
+window.I18N = (function(){
+  "use strict";
+  var K = "todo:lang";
+  function stored(){ try{ return localStorage.getItem(K) || ""; }catch(e){ return ""; } }
+  function device(){
+    var ls = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "ko"]);
+    return /^ko/i.test(ls[0] || "") ? "ko" : "en";
+  }
+  var lang = stored() === "en" || stored() === "ko" ? stored() : device();
+  var EN = {
+    /* 공통, 보기 */
+    "할 일":"To-dos","보기":"Views","수집함":"Inbox","오늘":"Today","예정":"Upcoming","언제든":"Anytime","완료":"Logbook",
+    "설정":"Settings","테마":"Theme","검색":"Search","빠른 찾기":"Quick Find","더보기":"More","할 일 목록":"To-do list",
+    "새 할 일":"New To-Do","할 일 제목":"To-do title","메모":"Notes","분류":"Tag","언제":"When","마감":"Deadline","마감일":"Deadline",
+    "이전 달":"Previous month","다음 달":"Next month","저장":"Save","닫기":"Close","내일":"Tomorrow","어제":"Yesterday",
+    "다음 주":"Next week","주말":"Weekend","언젠가":"Someday","없음":"None","금요일":"Friday","다음 주 금":"Next Fri",
+    "저녁":"Evening","지난 마감":"Overdue","제목":"Title","항목":"Item","새 항목":"New item","체크리스트":"Checklist",
+    "메모 있음":"Has notes","삭제":"Delete","정말 삭제?":"Delete?","정하기":"Set","날짜 지정":"Pick a date",
+    "완료 취소":"Mark as not done","완료 표시":"Mark as done","체크리스트 완료":"Complete checklist item","체크리스트 항목 삭제":"Delete checklist item",
+    "자동 저장":"Saved automatically","저장 중…":"Saving…","저장 실패":"Couldn't save","저장 대기":"Waiting to save",
+    /* 분류 */
+    "업무":"Work","금융":"Finance","생활":"Personal","세무":"Tax","기타":"Other",
+    /* 테마 */
+    "시스템":"System","라이트":"Light","다크":"Dark","테마: {t}":"Theme: {t}","{t} (눌러서 변경)":"{t} (tap to change)","화면 테마":"Appearance",
+    "언어":"Language",
+    /* 동기화 상태 */
+    "GitHub 동기화 상태":"GitHub sync status","연결 확인":"Checking","GitHub 연결":"Connect GitHub","저장 중":"Saving","확인 중":"Checking",
+    "동기화 오류":"Sync error","오프라인 · 대기 {n}":"Offline · {n} pending","동기화됨":"Synced","로컬 저장":"Saved locally",
+    "GitHub 동기화 · {t}":"GitHub sync · {t}","연결 안 됨":"Not connected","오류 · {e}":"Error · {e}","연결됨":"Connected",
+    "연결됨 · 오프라인":"Connected · offline"," (저장 대기 {n}건)":" ({n} waiting to save)",
+    "토큰은 이 미니앱의 백엔드에만 저장되고, 화면에는 다시 표시되지 않아요.":"The token is stored only in this mini app's backend and is never shown again.",
+    "토큰은 이 브라우저(localStorage)에만 저장되고, api.github.com 외에는 전송되지 않아요.":"The token is stored only in this browser (localStorage) and is sent nowhere but api.github.com.",
+    "Fine-grained 토큰 하나면 돼요. 저장소 todo-data 의 Contents: Read and write 권한만 주세요.":"One fine-grained token is enough. Grant only Contents: Read and write on the todo-data repository.",
+    "할 일 {a}개 · 남음 {o} · 완료 {d}":"{a} to-dos · {o} open · {d} done",
+    /* 목록 부제, 빈 화면 */
+    "‘{q}’ · {n}개":"‘{q}’ · {n}","{d} · {n}개":"{d} · {n}","{n}개 남음 · 분류별":"{n} open · by tag","모두 비었어요":"All clear",
+    "{n}개 예정":"{n} upcoming","예정된 일이 없어요":"Nothing upcoming","{n}개 · 날짜 없음":"{n} · no date","날짜 없는 일이 없어요":"Nothing without a date",
+    "끝낸 일 {n}개":"{n} completed","남은 일이 없어요":"Nothing left to do","아래 입력창에 말하듯 적어 보세요.":"Type a to-do in the box below, the way you'd say it.",
+    "찾는 게 없어요":"No results","‘{q}’ 와 맞는 제목·메모·태그가 없어요.":"No titles, notes or tags match ‘{q}’.",
+    "오늘 할 일이 없어요":"Nothing for today","여유가 생겼네요. + 로 새 일을 잡아도 좋아요.":"You have some room. Add something with +.",
+    "날짜가 잡힌 일이 생기면 여기 모여요.":"To-dos with dates will gather here.","언제든 할 일이 생기면 여기 쌓여요.":"Anytime to-dos will collect here.",
+    "아직 끝낸 일이 없어요":"Nothing completed yet","하나씩 체크하면 여기 기록돼요.":"Completed to-dos are recorded here.",
+    "할 일이 없어요":"No to-dos","톡으로 던진 일도 여기에 자동으로 쌓여요.":"To-dos sent from chat collect here automatically.",
+    /* 연결 배너 */
+    "🔑 GitHub 저장소 연결이 필요해요":"🔑 Connect your GitHub repository",
+    "비공개 저장소 <b>schung-pixel/todo-data</b> 의 <code>todos.json</code> 을 직접 읽고 써요. ":"Reads and writes <code>todos.json</code> in the private repository <b>schung-pixel/todo-data</b>. ",
+    "Fine-grained 토큰을 한 번 넣으면 ":"Enter a fine-grained token once and it is stored ","이 미니앱의 백엔드에만":"only in this mini app's backend","이 브라우저에만":"only in this browser",
+    " 저장돼요.":".","github_pat_… (토큰)":"github_pat_… (token)","GitHub 토큰":"GitHub token","연결하기":"Connect","토큰 발급 ↗":"Create token ↗",
+    "⚠️ 동기화에 문제가 있어요":"⚠️ There's a sync problem","다시 시도":"Try again","토큰 바꾸기":"Change token",
+    /* 설정 */
+    "확인 중 ":"Checking","저장하고 연결":"Save and connect","토큰 변경":"Change token","연결 해제":"Disconnect","지금 동기화":"Sync now",
+    "AI 보조 해석":"AI-assisted parsing","꺼짐":"Off","켜짐":"On","sk-ant-… (Anthropic API 키)":"sk-ant-… (Anthropic API key)","Anthropic API 키":"Anthropic API key",
+    "키 저장":"Save key","키 삭제":"Delete key",
+    "규칙으로 풀지 못한 표현(예: 설날 전에, 다음 분기 초)이 있을 때만 Claude API로 해석해요. 키는 이 브라우저에만 저장되고 api.anthropic.com 외에는 보내지 않아요.":
+      "Only phrases the built-in rules can't parse (for example, before Christmas or early next quarter) are sent to the Claude API. The key is stored only in this browser and sent nowhere but api.anthropic.com.",
+    "데이터":"Data",
+    "GitHub <b>schung-pixel/todo-data</b> 의 <code>todos.json</code> 과 웹앱(todo-app)이 같은 목록을 써요.":"The web app (todo-app) and <code>todos.json</code> in GitHub <b>schung-pixel/todo-data</b> share the same list.",
+    /* 토스트 */
+    "삭제했어":"Deleted","실행취소":"Undo","{t} 삭제했어":"Deleted “{t}”","삭제하지 못했어요":"Couldn't delete","되살렸어요":"Restored","되살리지 못했어요":"Couldn't restore",
+    "{v}에 넣었어요":"Added to {v}","추가하지 못했어요":"Couldn't add","{t} → {v}에 넣었어요":"{t} → added to {v}",
+    "연결을 해제했어요":"Disconnected","동기화 실패":"Sync failed","동기화했어요":"Synced","토큰을 입력해 주세요":"Enter a token","GitHub에 연결했어요":"Connected to GitHub",
+    "연결하지 못했어요":"Couldn't connect","API 키를 입력해 주세요":"Enter an API key","AI 보조 해석을 켰어요":"AI-assisted parsing is on","AI 보조 해석을 껐어요":"AI-assisted parsing is off",
+    /* 저장소 오류 */
+    "GitHub 토큰이 유효하지 않아요. 설정에서 새 토큰을 넣어 주세요.":"The GitHub token is invalid. Enter a new token in Settings.",
+    "토큰 권한이 부족해요. todo-data 의 Contents: Read and write 권한이 필요해요.":"The token lacks permission. It needs Contents: Read and write on todo-data.",
+    "todo-data 저장소나 todos.json 을 찾을 수 없어요.":"Can't find the todo-data repository or todos.json.",
+    "다른 곳에서 먼저 저장했어요. 다시 시도해 주세요.":"Saved elsewhere first. Please try again.",
+    "GitHub 요청 실패: {e}":"GitHub request failed: {e}","네트워크 오류":"network error","토큰을 입력해 주세요.":"Enter a token.","토큰 형식이 아니에요.":"That doesn't look like a token.",
+    /* 자연어 입력바 */
+    "말하듯 입력 (예: 내일 보고서 검토 #업무)":"e.g. Call Sam tomorrow #work","자연어로 할 일 입력":"Enter a to-do in natural language",
+    "추가":"Add","새 할 일 (자세히)":"New To-Do (details)","AI 해석 끄기":"Turn off AI parsing","누르면 해제":"Tap to remove","추정":"guess","다시 적용":"Reapply",
+    "오늘 (현재 보기)":"Today (current view)","AI로 해석하는 중":"Parsing with AI","<b>AI 보조 해석</b>, Enter로 추가":"<b>AI-assisted</b>, press Enter to add",
+    "{e}, 규칙 해석으로 추가":"{e}, adding with rule-based parsing","풀지 못한 표현이 있어 AI 해석을 기다려요":"Waiting for AI to parse a phrase the rules couldn't",
+    "날짜 표현 일부를 풀지 못했어요. 칩을 확인하거나 설정에서 AI 보조를 켜세요":"Part of the date couldn't be parsed. Check the chips or turn on AI assist in Settings",
+    "<b>Enter</b>로 추가, 칩을 누르면 해제":"Press <b>Enter</b> to add, tap a chip to remove it","제목 없음":"Untitled",
+    "API 키가 유효하지 않아요":"The API key is invalid","AI 해석 실패({s})":"AI parsing failed ({s})","AI 응답을 읽지 못했어요":"Couldn't read the AI response",
+    "AI 응답이 늦어요":"The AI is taking too long","AI 해석 실패":"AI parsing failed","AI 해석을 껐어요":"AI parsing turned off"," 저녁":" evening",
+    "자연어 해석 칩":"Parsed chips"
+  };
+  var MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var MON3 = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var WD_KO = ["일","월","화","수","목","금","토"], WD_EN = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  var WD_EN_LONG = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"], WD_EN_1 = ["S","M","T","W","T","F","S"];
+  function L(s){ if(lang !== "en" || s == null) return s; var v = EN[s]; return v == null ? s : v; }
+  function LT(s, vars){ var out = L(s); for(var k in vars){ if(vars.hasOwnProperty(k)) out = out.split("{" + k + "}").join(vars[k]); } return out; }
+  return {
+    get lang(){ return lang; },
+    set: function(v){ lang = v === "en" ? "en" : "ko"; try{ localStorage.setItem(K, lang); }catch(e){} },
+    L: L, LT: LT,
+    wd: function(d){ return (lang === "en" ? WD_EN : WD_KO)[d.getDay()]; },
+    wd1: function(i){ return (lang === "en" ? WD_EN_1 : WD_KO)[i]; },
+    md: function(d){ return lang === "en" ? MON3[d.getMonth()] + " " + d.getDate() : (d.getMonth() + 1) + "월 " + d.getDate() + "일"; },
+    longDay: function(d){ return lang === "en" ? WD_EN_LONG[d.getDay()] + ", " + MON3[d.getMonth()] + " " + d.getDate() : (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + WD_KO[d.getDay()] + "요일"; },
+    month: function(d){ return lang === "en" ? MON[d.getMonth()] + " " + d.getFullYear() : d.getFullYear() + "년 " + (d.getMonth() + 1) + "월"; }
+  };
+})();
+var L = window.I18N.L, LT = window.I18N.LT;
+</script>
 <script>
 /* 웹앱 데이터 계층 — GitHub REST API(schung-pixel/todo-data) 직접 읽고 쓰기 */
 window.__STORE__ = (function(){
@@ -1062,11 +1175,11 @@ window.__STORE__ = (function(){
   function isNetErr(e){ return !e || !e.status; }
   function errText(e){
     var s = (e && e.status) || 0;
-    if(s === 401) return "GitHub 토큰이 유효하지 않아요. 설정에서 새 토큰을 넣어 주세요.";
-    if(s === 403) return "토큰 권한이 부족해요. todo-data 의 Contents: Read and write 권한이 필요해요.";
-    if(s === 404) return "todo-data 저장소나 todos.json 을 찾을 수 없어요.";
-    if(s === 409 || s === 422) return "다른 곳에서 먼저 저장했어요. 다시 시도해 주세요.";
-    return "GitHub 요청 실패: " + ((e && e.message) || "네트워크 오류");
+    if(s === 401) return L("GitHub 토큰이 유효하지 않아요. 설정에서 새 토큰을 넣어 주세요.");
+    if(s === 403) return L("토큰 권한이 부족해요. todo-data 의 Contents: Read and write 권한이 필요해요.");
+    if(s === 404) return L("todo-data 저장소나 todos.json 을 찾을 수 없어요.");
+    if(s === 409 || s === 422) return L("다른 곳에서 먼저 저장했어요. 다시 시도해 주세요.");
+    return LT("GitHub 요청 실패: {e}", { e: (e && e.message) || L("네트워크 오류") });
   }
 
   function ghGet(){
@@ -1338,9 +1451,9 @@ window.__STORE__ = (function(){
 
     connect: function(token){
       var t = String(token || "").trim();
-      if(!t) return Promise.resolve({ ok: false, error: "토큰을 입력해 주세요." });
+      if(!t) return Promise.resolve({ ok: false, error: L("토큰을 입력해 주세요.") });
       if(!/^(github_pat_|ghp_)/.test(t) && t.length < 20){
-        return Promise.resolve({ ok: false, error: "토큰 형식이 아니에요." });
+        return Promise.resolve({ ok: false, error: L("토큰 형식이 아니에요.") });
       }
       setPat(t);
       st.busy++; st.configured = true; emit();
@@ -1388,12 +1501,18 @@ window.NL = (function(){
   var TAG_ALIAS = { "업무":"업무","일":"업무","회사":"업무","work":"업무",
     "금융":"금융","돈":"금융","재테크":"금융","투자":"금융",
     "생활":"생활","개인":"생활","집":"생활","가족":"생활",
-    "세무":"세무","세금":"세무","tax":"세무","기타":"기타" };
+    "세무":"세무","세금":"세무","tax":"세무","기타":"기타",
+    "job":"업무","office":"업무","biz":"업무","finance":"금융","money":"금융","bank":"금융","invest":"금융",
+    "personal":"생활","life":"생활","home":"생활","family":"생활","taxes":"세무","other":"기타","misc":"기타" };
   var KW = [
     ["세무", /(세금|부가세|종소세|종합소득세|연말정산|원천징수|세무|홈택스|양도세|재산세|취득세|간이영수증)/],
     ["금융", /(카드|이체|송금|대출|계좌|적금|예금|주식|증권|보험료|결제일|환전|펀드|ISA|연금저축|청약|입금|출금)/],
     ["업무", /(회의|미팅|보고서|제안서|자료|메일|실사|심사|상장|계약|IR|발표|검토|리뷰|기술사업계획서|밸류에이션|딜|고객|팀장|부장|대표|거래소)/],
-    ["생활", /(장보기|병원|치과|청소|빨래|택배|운동|생일|선물|이사|세탁|미용실|헬스|약국|여행|예약)/]
+    ["생활", /(장보기|병원|치과|청소|빨래|택배|운동|생일|선물|이사|세탁|미용실|헬스|약국|여행|예약)/],
+    ["세무", /\b(tax|taxes|vat|irs|hmrc|tax return)\b/i],
+    ["금융", /\b(card|bank|transfer|loan|invest|investment|stock|stocks|savings|insurance|payment|pay rent|deposit)\b/i],
+    ["업무", /\b(meeting|call|report|email|e-mail|deck|slides|proposal|review|client|presentation|memo|contract|deal|agenda|boss)\b/i],
+    ["생활", /\b(groceries|grocery|dentist|doctor|clinic|gym|workout|laundry|clean|cleaning|birthday|gift|pharmacy|haircut|trip|book a|reservation)\b/i]
   ];
   var WD = { "월":0,"화":1,"수":2,"목":3,"금":4,"토":5,"일":6 };
   var WD_NAME = ["월","화","수","목","금","토","일"];
@@ -1410,8 +1529,14 @@ window.NL = (function(){
     var ld = lastDay(y, m);
     return new Date(y, m, Math.min(dd, ld));
   }
+  function isEn(){ return !!(window.I18N && window.I18N.lang === "en"); }
   function label(d, t){
     var diff = Math.round((d - t) / 86400000);
+    if(isEn()){
+      if(diff === 0) return "Today";
+      if(diff === 1) return "Tomorrow";
+      return window.I18N.md(d) + " (" + window.I18N.wd(d) + ")";
+    }
     var base = (d.getMonth() + 1) + "/" + d.getDate() + " (" + WD_NAME[wd(d)] + ")";
     if(diff === 0) return "오늘";
     if(diff === 1) return "내일";
@@ -1485,7 +1610,50 @@ window.NL = (function(){
         } },
       { type:"date", re:/(\d{1,2})\s*일(?!\s*(?:뒤|후|간|동안|째|치|분|씩|마다|이상|이내))/, ok:function(m){ return +m[1] >= 1 && +m[1] <= 31; },
         f:function(m){ var dd = +m[1]; var d = mk(Y, M, dd); return d < t ? mk(Y, M + 1, dd) : d; } },
-      { type:"some", re:/(언젠가|나중에|언제든)/, f:function(){ return null; } }
+      { type:"some", re:/(언젠가|나중에|언제든)/, f:function(){ return null; } },
+      /* ── English ── */
+      { type:"date", re:/(?:the\s+)?day\s+after\s+tomorrow/, f:function(){ return add(t, 2); } },
+      { type:"eve", re:/(tonight|this\s+evening)/, f:function(){ return t; } },
+      { type:"date", re:/(today|tomorrow|tmrw|tmr)/, f:function(m){ return add(t, /^tod/i.test(m[1]) ? 0 : 1); } },
+      { type:"date", re:/(next|this|coming)?\s*(monday|mon|tuesday|tues|tue|wednesday|weds|wed|thursday|thurs|thur|thu|friday|fri|saturday|sunday)/, f:function(m){
+          var map = { mon:0, tue:1, wed:2, thu:3, fri:4, sat:5, sun:6 };
+          var idx = map[m[2].toLowerCase().slice(0, 3)], k = (m[1] || "").toLowerCase();
+          if(k === "next"){ return add(monday(t), 7 + idx); }
+          if(k === "this"){ var d1 = add(monday(t), idx); return d1 < t ? add(d1, 7) : d1; }
+          return add(t, (idx - wd(t) + 7) % 7);
+        } },
+      { type:"date", re:/(this|next)?\s*weekend/, f:function(m){
+          var k = (m[1] || "").toLowerCase(), d = add(monday(t), 5 + (k === "next" ? 7 : 0));
+          if(d < t) d = k === "next" ? add(d, 7) : t;
+          return d;
+        } },
+      { type:"date", re:/next\s+(week|month)/, f:function(m){
+          if(/week/i.test(m[1])) return add(monday(t), 7);
+          return mk(Y, M + 1, 1);
+        } },
+      { type:"date", re:/this\s+week/, f:function(){ var fri = add(monday(t), 4); return fri < t ? add(monday(t), 6) : fri; } },
+      { type:"date", re:/end\s+of\s+(?:the\s+)?(week|month|year)/, f:function(m){
+          var w = m[1].toLowerCase();
+          if(w === "week"){ var fri = add(monday(t), 4); return fri < t ? add(monday(t), 6) : fri; }
+          if(w === "month") return mk(Y, M, lastDay(Y, M));
+          return new Date(Y, 11, 31);
+        } },
+      { type:"date", re:/(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?/, f:function(m){
+          var mo = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[1].toLowerCase().slice(0, 3));
+          return nextMD(mo, +m[2]);
+        }, ok:function(m){ return +m[2] >= 1 && +m[2] <= 31; } },
+      { type:"date", re:/(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)/, f:function(m){
+          var mo = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[2].toLowerCase().slice(0, 3));
+          return nextMD(mo, +m[1]);
+        }, ok:function(m){ return +m[1] >= 1 && +m[1] <= 31; } },
+      { type:"date", re:/in\s+(\d+|a|an|one|two|three|four|five|six|seven)\s+(days?|weeks?|months?)/, f:function(m){
+          var n = { a:1, an:1, one:1, two:2, three:3, four:4, five:5, six:6, seven:7 }[m[1].toLowerCase()] || +m[1];
+          var u = m[2].toLowerCase();
+          if(u.indexOf("day") === 0) return add(t, n);
+          if(u.indexOf("week") === 0) return add(t, 7 * n);
+          return mk(Y, M + n, t.getDate());
+        } },
+      { type:"some", re:/(someday|some\s+day|sometime)/, f:function(){ return null; } }
     ];
   }
 
@@ -1501,7 +1669,7 @@ window.NL = (function(){
     var R = rules(t);
     for(var r = 0; r < R.length; r++){
       var rule = R[r];
-      var re = new RegExp(B + "(?:(마감|기한)\\s*:?\\s*)?" + rule.re.source + PART + "(?:" + DLS + ")?", "g");
+      var re = new RegExp(B + "(?:(마감|기한|due\\s+by|due|by|before|until|deadline)\\s*:?\\s*)?(?:on\\s+)?" + rule.re.source + PART + "(?:" + DLS + ")?", "gi");
       var m;
       while((m = re.exec(text))){
         if(m[0] === ""){ re.lastIndex++; continue; }
@@ -1520,7 +1688,7 @@ window.NL = (function(){
         if(rule.type === "some"){
           if(res.when) continue;
           res.when = "someday"; spans.push([st0, en]);
-          tokens.push({ key:key, type:"when", label:"언젠가" });
+          tokens.push({ key:key, type:"when", label: isEn() ? "Someday" : "언젠가" });
           continue;
         }
         var d = rule.f(inner);
@@ -1528,7 +1696,7 @@ window.NL = (function(){
         if(rule.type === "eve"){
           if(!res.when) res.when = ymd(d);
           res.evening = true; spans.push([st0, en]);
-          tokens.push({ key:key, type:"eve", label:"저녁" });
+          tokens.push({ key:key, type:"eve", label: isEn() ? "Evening" : "저녁" });
           continue;
         }
         if(isDL){
@@ -1577,7 +1745,8 @@ window.NL = (function(){
     }
 
     /* 규칙으로 풀지 못한 시간 표현이 남았는지 → API 보조 대상 */
-    var unresolved = /(말일|월말|월초|중순|보름|다다음|평일|이내|안에|내로|뒤에|후에|크리스마스|성탄절|설날|추석|새해|요일|다음\s*달|이번\s*달|담달|주\s*후|주\s*뒤|개월|분기|상반기|하반기)/.test(title);
+    var unresolved = /(말일|월말|월초|중순|보름|다다음|평일|이내|안에|내로|뒤에|후에|크리스마스|성탄절|설날|추석|새해|요일|다음\s*달|이번\s*달|담달|주\s*후|주\s*뒤|개월|분기|상반기|하반기)/.test(title)
+      || /\b(end of|quarter|christmas|xmas|thanksgiving|new year|easter|within|fortnight|week after|month after|next year)\b/i.test(title);
 
     return { title:title, when:res.when, evening:res.evening, deadline:res.deadline,
       category:res.category || "", tokens:tokens, unresolved:unresolved };
@@ -1660,8 +1829,8 @@ function paintTheme(){
     dark: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.7 12.9A6.4 6.4 0 0 1 7.1 4.3a6.6 6.6 0 1 0 8.6 8.6z"/></svg>'
   };
   if(themeBtn) themeBtn.innerHTML = TH[themePref] || TH.system;
-  var label = "테마: " + (themePref === "system" ? "시스템" : (themePref === "light" ? "라이트" : "다크"));
-  if(themeBtn){ themeBtn.setAttribute("aria-label", label); themeBtn.setAttribute("title", label + " (눌러서 변경)"); }
+  var label = LT("테마: {t}", { t: L(themePref === "system" ? "시스템" : (themePref === "light" ? "라이트" : "다크")) });
+  if(themeBtn){ themeBtn.setAttribute("aria-label", label); themeBtn.setAttribute("title", LT("{t} (눌러서 변경)", { t: label })); }
   var m = document.querySelector('meta[name="theme-color"]');
   if(m) m.setAttribute("content", eff === "dark" ? THEME_DARK_BG : THEME_LIGHT_BG);
   if(themeSeg){
@@ -1696,21 +1865,22 @@ function diffDays(a, b){
   return Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())
                    - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 86400000);
 }
-var WD = ["일","월","화","수","목","금","토"];
-function md(d){ return (d.getMonth() + 1) + "월 " + d.getDate() + "일"; }
+var WD = { length: 7 };
+for(var _w = 0; _w < 7; _w++) (function(w){ Object.defineProperty(WD, w, { get: function(){ return window.I18N.wd(new Date(2026, 1, 1 + w)); } }); })(_w);
+function md(d){ return window.I18N.md(d); }
 function mdShort(d){ return (d.getMonth() + 1) + "/" + d.getDate(); }
 function dayLabel(d){
   var n = diffDays(d, today());
-  if(n === 0) return "오늘";
-  if(n === 1) return "내일";
-  if(n === -1) return "어제";
+  if(n === 0) return L("오늘");
+  if(n === 1) return L("내일");
+  if(n === -1) return L("어제");
   var s = md(d);
   if(n > 1) s += " (" + WD[d.getDay()] + ")";
   return s;
 }
 function longToday(){
   var d = today();
-  return (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + WD[d.getDay()] + "요일";
+  return window.I18N.longDay(d);
 }
 
 /* ── 항목 정규화 ──────────────────────────────────────── */
@@ -1790,11 +1960,11 @@ function inAnytime(it){ return !it.done && !inToday(it) && !isFuture(it); }
 
 function whenInfo(it){
   if(!it.when) return null;
-  if(it.when === "someday") return { text: "언젠가", cls: "when" };
+  if(it.when === "someday") return { text: L("언젠가"), cls: "when" };
   var d = parseYmd(it.when);
   if(!d) return null;
   var n = diffDays(d, today());
-  var text = n === 0 ? (it.evening ? "저녁" : "오늘") : (n === 1 ? "내일" : mdShort(d));
+  var text = n === 0 ? L(it.evening ? "저녁" : "오늘") : (n === 1 ? L("내일") : mdShort(d));
   return { text: text, cls: "when" + (it.evening ? " eve" : "") };
 }
 function dlInfo(it){
@@ -1802,7 +1972,7 @@ function dlInfo(it){
   if(!d) return null;
   var n = diffDays(d, today());
   var cls = n < 0 ? "over" : (n === 0 ? "today" : (n <= 3 ? "soon" : ""));
-  var text = n < 0 ? mdShort(d) : (n === 0 ? "오늘" : (n === 1 ? "내일" : mdShort(d)));
+  var text = n < 0 ? mdShort(d) : (n === 0 ? L("오늘") : (n === 1 ? L("내일") : mdShort(d)));
   return { text: text, cls: cls };
 }
 function clCount(it){
@@ -1835,48 +2005,48 @@ var IC = {
 /* ── 동기화 상태 ──────────────────────────────────────── */
 function statusLabel(){
   var st = S.status();
-  if(!st.configured) return { cls: "", text: "GitHub 연결" };
-  if(st.busy) return { cls: "busy", text: st.pending ? "저장 중" : "확인 중" };
-  if(st.error) return { cls: "err", text: "동기화 오류" };
-  if(st.offline && st.pending) return { cls: "err", text: "오프라인 · 대기 " + st.pending };
-  if(st.pending) return { cls: "busy", text: "저장 대기" };
-  if(st.synced) return { cls: "ok", text: "동기화됨" };
-  return { cls: "", text: "로컬 저장" };
+  if(!st.configured) return { cls: "", text: L("GitHub 연결") };
+  if(st.busy) return { cls: "busy", text: L(st.pending ? "저장 중" : "확인 중") };
+  if(st.error) return { cls: "err", text: L("동기화 오류") };
+  if(st.offline && st.pending) return { cls: "err", text: LT("오프라인 · 대기 {n}", { n: st.pending }) };
+  if(st.pending) return { cls: "busy", text: L("저장 대기") };
+  if(st.synced) return { cls: "ok", text: L("동기화됨") };
+  return { cls: "", text: L("로컬 저장") };
 }
 function paintSync(){
   var l = statusLabel();
   var st = S.status();
   if(synBtn){
     synBtn.className = "syn " + l.cls;
-    synBtn.title = st.error ? st.error : ("GitHub 동기화 · " + l.text);
+    synBtn.title = st.error ? st.error : LT("GitHub 동기화 · {t}", { t: l.text });
   }
   if(synText) synText.textContent = l.text;
   if(setConn){
-    setConn.textContent = !st.configured ? "연결 안 됨"
-      : (st.error ? "오류 · " + st.error : (st.offline ? "연결됨 · 오프라인" + (st.pending ? " (저장 대기 " + st.pending + "건)" : "") : "연결됨"));
+    setConn.textContent = !st.configured ? L("연결 안 됨")
+      : (st.error ? LT("오류 · {e}", { e: st.error }) : (st.offline ? L("연결됨 · 오프라인") + (st.pending ? LT(" (저장 대기 {n}건)", { n: st.pending }) : "") : L("연결됨")));
   }
   if(setMeta){
     setMeta.textContent = st.configured
       ? (S.mode === "mini"
-          ? "토큰은 이 미니앱의 백엔드에만 저장되고, 화면에는 다시 표시되지 않아요."
-          : "토큰은 이 브라우저(localStorage)에만 저장되고, api.github.com 외에는 전송되지 않아요.")
-      : "Fine-grained 토큰 하나면 돼요. 저장소 todo-data 의 Contents: Read and write 권한만 주세요.";
+          ? L("토큰은 이 미니앱의 백엔드에만 저장되고, 화면에는 다시 표시되지 않아요.")
+          : L("토큰은 이 브라우저(localStorage)에만 저장되고, api.github.com 외에는 전송되지 않아요."))
+      : L("Fine-grained 토큰 하나면 돼요. 저장소 todo-data 의 Contents: Read and write 권한만 주세요.");
   }
   if(setData){
     var all = state.items.length, open = 0, doneN = 0;
     for(var i = 0; i < all; i++){ if(state.items[i].done) doneN++; else open++; }
-    setData.textContent = "할 일 " + all + "개 · 남음 " + open + " · 완료 " + doneN;
+    setData.textContent = LT("할 일 {a}개 · 남음 {o} · 완료 {d}", { a: all, o: open, d: doneN });
   }
   document.body.setAttribute("data-sync", l.cls || "idle");
 }
 
 /* ── 뷰 정의 ──────────────────────────────────────────── */
 var VIEWS = {
-  inbox:    { name: "수집함", icon: IC.inbox },
-  today:    { name: "오늘", icon: IC.today },
-  upcoming: { name: "예정", icon: IC.upcoming },
-  anytime:  { name: "언제든", icon: IC.anytime },
-  logbook:  { name: "완료", icon: IC.logbook }
+  inbox:    { get name(){ return L("수집함"); }, icon: IC.inbox },
+  today:    { get name(){ return L("오늘"); }, icon: IC.today },
+  upcoming: { get name(){ return L("예정"); }, icon: IC.upcoming },
+  anytime:  { get name(){ return L("언제든"); }, icon: IC.anytime },
+  logbook:  { get name(){ return L("완료"); }, icon: IC.logbook }
 };
 function viewList(v){
   var out = [];
@@ -1893,8 +2063,8 @@ function viewList(v){
 /* 탭 배지 강조: 마감이 지났거나 오늘 마감인 미완료 할 일이 있는지 */
 function urgentView(v){
   if(v === "logbook") return false;
-  var t0 = ymd(today()), L = viewList(v);
-  for(var i = 0; i < L.length; i++){ var d = L[i].deadline; if(d && !L[i].done && d <= t0) return true; }
+  var t0 = ymd(today()), LV = viewList(v);
+  for(var i = 0; i < LV.length; i++){ var d = LV[i].deadline; if(d && !LV[i].done && d <= t0) return true; }
   return false;
 }
 function countView(v){
@@ -1923,17 +2093,17 @@ function cx(a, b){
 function tailHTML(it, ctx){
   var bits = "";
   var cl = clCount(it);
-  if(it.notes) bits += '<span class="mi note" title="메모 있음">' + IC.note + "</span>";
-  if(cl.total) bits += '<span class="mi cl" title="체크리스트 ' + cl.done + "개 완료\">" + IC.cl + cl.done + "/" + cl.total + "</span>";
+  if(it.notes) bits += '<span class="mi note" title="' + L("메모 있음") + '">' + IC.note + "</span>";
+  if(cl.total) bits += '<span class="mi cl" title="' + L("체크리스트") + " " + cl.done + "/" + cl.total + "\">" + IC.cl + cl.done + "/" + cl.total + "</span>";
   var dl = dlInfo(it);
   if(dl && !(ctx === "upcoming" && dl.cls === "" && false)){
-    bits += '<span class="mi dl ' + dl.cls + '" title="마감일">' + IC.flag + esc(dl.text) + "</span>";
+    bits += '<span class="mi dl ' + dl.cls + '" title="' + L("마감일") + '">' + IC.flag + esc(dl.text) + "</span>";
   }
   var wn = whenInfo(it);
   var showWhen = !!wn;
-  if(ctx === "today" && wn && (wn.text === "오늘" || wn.text === "내일")) showWhen = false;
+  if(ctx === "today" && wn && (wn.text === L("오늘") || wn.text === L("내일"))) showWhen = false;
   if(ctx === "upcoming" && wn) showWhen = false;
-  if(showWhen) bits += '<span class="mi ' + wn.cls + '" title="언제">' + IC.cal + esc(wn.text) + "</span>";
+  if(showWhen) bits += '<span class="mi ' + wn.cls + '" title="' + L("언제") + '">' + IC.cal + esc(wn.text) + "</span>";
   return bits;
 }
 function rowHTML(it, ctx){
@@ -1941,11 +2111,11 @@ function rowHTML(it, ctx){
   var cls = "row" + (it.done ? " done" : "") + (open ? " open" : "") + (state.view === "logbook" ? " log" : "");
   var tail = tailHTML(it, ctx);
   var h = '<div class="' + cls + '" data-id="' + esc(it.id) + '">'
-        +   '<button class="cb" type="button" aria-label="' + (it.done ? "완료 취소" : "완료 표시") + '" aria-pressed="' + (it.done ? "true" : "false") + '">' + IC.check + "</button>"
+        +   '<button class="cb" type="button" aria-label="' + L(it.done ? "완료 취소" : "완료 표시") + '" aria-pressed="' + (it.done ? "true" : "false") + '">' + IC.check + "</button>"
         +   '<div class="rmain">'
         +     '<div class="rline">'
         +       (open
-                  ? '<input class="tin" id="t-' + esc(it.id) + '" data-role="title" value="' + esc(it.title) + '" aria-label="제목" maxlength="200">'
+                  ? '<input class="tin" id="t-' + esc(it.id) + '" data-role="title" value="' + esc(it.title) + '" aria-label="' + L("제목") + '" maxlength="200">'
                   : '<span class="rt">' + esc(it.title) + "</span>")
         +       (tail ? '<span class="rtail">' + tail + "</span>" : "")
         +     "</div>";
@@ -1960,30 +2130,30 @@ function editorHTML(it){
   for(var i = 0; i < it.checklist.length; i++){
     var c = it.checklist[i];
     cls += '<div class="cli' + (c.done ? " done" : "") + '" data-ci="' + i + '">'
-         +   '<button class="cc" type="button" data-role="cl-toggle" aria-label="체크리스트 완료"><svg viewBox="0 0 20 20"><path d="M4.4 10.6 8 14.2 15.6 6.4"/></svg></button>'
-         +   '<input class="ccl" id="c-' + id + "-" + i + '" data-role="cl-text" data-ci="' + i + '" value="' + esc(c.text) + '" placeholder="항목" maxlength="200">'
-         +   '<button class="cx" type="button" data-role="cl-del" data-ci="' + i + '" aria-label="체크리스트 항목 삭제">×</button>'
+         +   '<button class="cc" type="button" data-role="cl-toggle" aria-label="' + L("체크리스트 완료") + '"><svg viewBox="0 0 20 20"><path d="M4.4 10.6 8 14.2 15.6 6.4"/></svg></button>'
+         +   '<input class="ccl" id="c-' + id + "-" + i + '" data-role="cl-text" data-ci="' + i + '" value="' + esc(c.text) + '" placeholder="' + L("항목") + '" maxlength="200">'
+         +   '<button class="cx" type="button" data-role="cl-del" data-ci="' + i + '" aria-label="' + L("체크리스트 항목 삭제") + '">×</button>'
          + "</div>";
   }
   var wi = whenInfo(it);
   var di = dlInfo(it);
   var whenLabel = wi ? wi.text : "When";
-  var dlLabel = di ? di.text : "마감";
+  var dlLabel = di ? di.text : L("마감");
   var h = '<div class="ed">'
-        +   '<textarea class="notes" id="n-' + id + '" data-role="notes" rows="1" placeholder="메모" maxlength="5000">' + esc(it.notes) + "</textarea>"
+        +   '<textarea class="notes" id="n-' + id + '" data-role="notes" rows="1" placeholder="' + L("메모") + '" maxlength="5000">' + esc(it.notes) + "</textarea>"
         +   (cls || it.checklist.length
               ? '<div class="cl">' + cls + "</div>"
               : '<div class="cl"></div>')
-        +   '<div style="margin-top:2px"><button class="cladd" type="button" data-role="cl-add"><span class="p">＋</span>체크리스트</button></div>'
+        +   '<div style="margin-top:2px"><button class="cladd" type="button" data-role="cl-add"><span class="p">＋</span>' + L("체크리스트") + '</button></div>'
         +   '<div class="etools">'
         +     '<button class="etool when' + (wi ? " set" : "") + '" type="button" data-role="tool" data-tool="when">' + IC.cal + esc(whenLabel) + "</button>"
         +     '<button class="etool dl' + (di ? " set" : "") + '" type="button" data-role="tool" data-tool="deadline">' + IC.flag + esc(dlLabel) + "</button>"
-        +     '<button class="etool cat' + (it.category !== "기타" ? " set" : "") + '" type="button" data-role="tool" data-tool="cat">' + IC.tag + esc(it.category) + "</button>"
+        +     '<button class="etool cat' + (it.category !== "기타" ? " set" : "") + '" type="button" data-role="tool" data-tool="cat">' + IC.tag + esc(L(it.category)) + "</button>"
         +   "</div>"
         +   '<div class="efoot">'
-        +     '<button class="del" type="button" data-role="del" data-arm="0">삭제</button>'
+        +     '<button class="del" type="button" data-role="del" data-arm="0">' + L("삭제") + '</button>'
         +     '<span class="save' + (saveState === "err" ? " err" : (saveState === "saving" ? "" : (saveState === "ok" ? " ok" : ""))) + '" id="sv-' + id + '">'
-        +       (saveState === "saving" ? "저장 중…" : (saveState === "err" ? "저장 실패" : (saveState === "wait" ? "저장 대기" : "자동 저장"))) + "</span>"
+        +       L(saveState === "saving" ? "저장 중…" : (saveState === "err" ? "저장 실패" : (saveState === "wait" ? "저장 대기" : "자동 저장"))) + "</span>"
         +   "</div>"
         + "</div>";
   return h;
@@ -2082,24 +2252,24 @@ function render(){
     groups = res.length ? [{ label: "", items: res }] : [];
     vTitle.textContent = "Quick Find";
     vTitle.innerHTML = "Quick Find";
-    vSub.textContent = "‘" + q + "’ · " + res.length + "개";
+    vSub.textContent = LT("‘{q}’ · {n}개", { q: q, n: res.length });
   } else {
     groups = groupsFor(v);
     vTitle.innerHTML = '<span class="vico vico-' + v + '">' + (v === "today" ? IC.star : VIEWS[v].icon) + "</span>" + VIEWS[v].name;
     var n = viewList(v).length;
     var sub = "";
-    if(v === "today") sub = longToday() + " · " + n + "개";
-    else if(v === "inbox") sub = n ? n + "개 남음 · 분류별" : "모두 비었어요";
-    else if(v === "upcoming") sub = n ? n + "개 예정" : "예정된 일이 없어요";
-    else if(v === "anytime") sub = n ? n + "개 · 날짜 없음" : "날짜 없는 일이 없어요";
-    else if(v === "logbook") sub = "끝낸 일 " + n + "개";
+    if(v === "today") sub = LT("{d} · {n}개", { d: longToday(), n: n });
+    else if(v === "inbox") sub = n ? LT("{n}개 남음 · 분류별", { n: n }) : L("모두 비었어요");
+    else if(v === "upcoming") sub = n ? LT("{n}개 예정", { n: n }) : L("예정된 일이 없어요");
+    else if(v === "anytime") sub = n ? LT("{n}개 · 날짜 없음", { n: n }) : L("날짜 없는 일이 없어요");
+    else if(v === "logbook") sub = LT("끝낸 일 {n}개", { n: n });
     vSub.textContent = sub;
   }
 
   for(var g = 0; g < groups.length; g++){
     var grp = groups[g];
     if(grp.label){
-      html += '<div class="hd"><span class="hn">' + esc(grp.label) + "</span>"
+      html += '<div class="hd"><span class="hn">' + esc(L(grp.label)) + "</span>"
             + "<span class=\"hc\">" + grp.items.length + "</span></div>";
     }
     for(var k = 0; k < grp.items.length; k++){
@@ -2113,13 +2283,13 @@ function render(){
   board.style.display = empty ? "none" : "";
   if(empty){
     var t1 = "남은 일이 없어요", t2 = "아래 입력창에 말하듯 적어 보세요.";
-    if(searchMode){ t1 = "찾는 게 없어요"; t2 = "‘" + q + "’ 와 맞는 제목·메모·태그가 없어요."; }
+    if(searchMode){ t1 = "찾는 게 없어요"; t2 = LT("‘{q}’ 와 맞는 제목·메모·태그가 없어요.", { q: q }); }
     else if(v === "today"){ t1 = "오늘 할 일이 없어요"; t2 = "여유가 생겼네요. + 로 새 일을 잡아도 좋아요."; }
     else if(v === "upcoming"){ t1 = "예정된 일이 없어요"; t2 = "날짜가 잡힌 일이 생기면 여기 모여요."; }
     else if(v === "anytime"){ t1 = "날짜 없는 일이 없어요"; t2 = "언제든 할 일이 생기면 여기 쌓여요."; }
     else if(v === "logbook"){ t1 = "아직 끝낸 일이 없어요"; t2 = "하나씩 체크하면 여기 기록돼요."; }
     else if(v === "inbox"){ t1 = "할 일이 없어요"; t2 = "톡으로 던진 일도 여기에 자동으로 쌓여요."; }
-    emptyT1.textContent = t1; emptyT2.textContent = t2;
+    emptyT1.textContent = L(t1); emptyT2.textContent = searchMode ? t2 : L(t2);
   }
 
   paintNav();
@@ -2174,12 +2344,12 @@ function renderBanner(){
   if(!st.configured){
     bannerEl.hidden = false;
     bannerEl.className = "banner";
-    bannerEl.innerHTML = '<div class="bh">🔑 GitHub 저장소 연결이 필요해요</div>'
-      + '<p>비공개 저장소 <b>schung-pixel/todo-data</b> 의 <code>todos.json</code> 을 직접 읽고 써요. '
-      + 'Fine-grained 토큰을 한 번 넣으면 ' + (S.mode === "mini" ? "이 미니앱의 백엔드에만" : "이 브라우저에만") + " 저장돼요.</p>"
-      + '<input class="field-in" id="bPat" type="password" placeholder="github_pat_… (토큰)" autocomplete="off" spellcheck="false" aria-label="GitHub 토큰">'
-      + '<div class="acts"><button class="btn pri" type="button" id="bSave">연결하기</button>'
-      + '<a class="btn ghost" href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">토큰 발급 ↗</a></div>'
+    bannerEl.innerHTML = '<div class="bh">' + L("🔑 GitHub 저장소 연결이 필요해요") + '</div>'
+      + '<p>' + L("비공개 저장소 <b>schung-pixel/todo-data</b> 의 <code>todos.json</code> 을 직접 읽고 써요. ")
+      + L("Fine-grained 토큰을 한 번 넣으면 ") + L(S.mode === "mini" ? "이 미니앱의 백엔드에만" : "이 브라우저에만") + L(" 저장돼요.") + "</p>"
+      + '<input class="field-in" id="bPat" type="password" placeholder="' + L("github_pat_… (토큰)") + '" autocomplete="off" spellcheck="false" aria-label="' + L("GitHub 토큰") + '">'
+      + '<div class="acts"><button class="btn pri" type="button" id="bSave">' + L("연결하기") + '</button>'
+      + '<a class="btn ghost" href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">' + L("토큰 발급 ↗") + '</a></div>'
       + (st.error ? '<p class="hint" style="color:var(--flag);font-weight:600">' + esc(st.error) + "</p>" : "");
     var bs = $("bSave");
     if(bs) bs.addEventListener("click", function(){
@@ -2193,10 +2363,10 @@ function renderBanner(){
   if(st.error){
     bannerEl.hidden = false;
     bannerEl.className = "banner err";
-    bannerEl.innerHTML = '<div class="bh">⚠️ 동기화에 문제가 있어요</div>'
+    bannerEl.innerHTML = '<div class="bh">' + L("⚠️ 동기화에 문제가 있어요") + '</div>'
       + "<p>" + esc(st.error) + "</p>"
-      + '<div class="acts"><button class="btn" type="button" id="bRetry">다시 시도</button>'
-      + '<button class="btn ghost" type="button" id="bSet">토큰 바꾸기</button></div>';
+      + '<div class="acts"><button class="btn" type="button" id="bRetry">' + L("다시 시도") + '</button>'
+      + '<button class="btn ghost" type="button" id="bSet">' + L("토큰 바꾸기") + '</button></div>';
     var br = $("bRetry");
     if(br) br.addEventListener("click", function(){ S.clearError(); refresh(); });
     var bset = $("bSet");
@@ -2216,7 +2386,7 @@ function setSaveState(s, err){
   var el = state.openId ? $("sv-" + state.openId) : null;
   if(el){
     el.className = "save" + (s === "err" ? " err" : (s === "ok" ? " ok" : ""));
-    el.textContent = s === "saving" ? "저장 중…" : (s === "err" ? "저장 실패" : (s === "wait" ? "저장 대기" : "자동 저장"));
+    el.textContent = L(s === "saving" ? "저장 중…" : (s === "err" ? "저장 실패" : (s === "wait" ? "저장 대기" : "자동 저장")));
   }
 }
 function syncSaveState(){
@@ -2271,8 +2441,8 @@ function resetAdd(){
   paintAddChips();
 }
 function addWhenLabel(){
-  if(addDraft.whenDate){ var d = parseYmd(addDraft.whenDate); return d ? (mdShort(d) + " (" + "일월화수목금토".charAt(d.getDay()) + ")") : ""; }
-  return { today: "오늘", evening: "오늘", tomorrow: "내일", someday: "언젠가" }[addDraft.when] || "";
+  if(addDraft.whenDate){ var d = parseYmd(addDraft.whenDate); return d ? (mdShort(d) + " (" + window.I18N.wd(d) + ")") : ""; }
+  return L({ today: "오늘", evening: "오늘", tomorrow: "내일", someday: "언젠가" }[addDraft.when] || "") || "";
 }
 function addDestView(){
   var w = addWhenValue();
@@ -2282,7 +2452,7 @@ function addDestView(){
 }
 function paintAddChips(){
   if(addCatBtn){
-    addCatBtn.textContent = addDraft.cat || "기타";
+    addCatBtn.textContent = L(addDraft.cat || "기타");
     addCatBtn.className = "qa-chip c-" + (addDraft.cat || "기타");
   }
   if(addWhenBtn){
@@ -2304,25 +2474,25 @@ function paintAddChips(){
   paintAddPanel();
 }
 /* ── 날짜 패널 ── */
-function wdName(d){ return "일월화수목금토".charAt(d.getDay()); }
+function wdName(d){ return window.I18N.wd(d); }
 function nextWd(from, wd, minAdd){ var d = addDays(from, minAdd || 0); while(d.getDay() !== wd) d = addDays(d, 1); return d; }
 function addQuickOpts(){
   var t = today(), o = [];
   if(addTab === "when"){
     var mon = nextWd(t, 1, 1), sat = nextWd(t, 6, 1);
-    o.push({ k: "w:today", l: "오늘", on: !addDraft.whenDate && (addDraft.when === "today" || addDraft.when === "evening") });
-    o.push({ k: "w:tomorrow", l: "내일", s: wdName(addDays(t, 1)), on: !addDraft.whenDate && addDraft.when === "tomorrow" });
-    o.push({ k: "d:" + ymd(mon), l: "다음 주", s: mdShort(mon), on: addDraft.whenDate === ymd(mon) });
-    o.push({ k: "d:" + ymd(sat), l: "주말", s: mdShort(sat), on: addDraft.whenDate === ymd(sat) });
-    o.push({ k: "w:someday", l: "언젠가", on: !addDraft.whenDate && addDraft.when === "someday" });
-    o.push({ k: "w:", l: "없음", on: !addDraft.whenDate && !addDraft.when });
+    o.push({ k: "w:today", l: L("오늘"), on: !addDraft.whenDate && (addDraft.when === "today" || addDraft.when === "evening") });
+    o.push({ k: "w:tomorrow", l: L("내일"), s: wdName(addDays(t, 1)), on: !addDraft.whenDate && addDraft.when === "tomorrow" });
+    o.push({ k: "d:" + ymd(mon), l: L("다음 주"), s: mdShort(mon), on: addDraft.whenDate === ymd(mon) });
+    o.push({ k: "d:" + ymd(sat), l: L("주말"), s: mdShort(sat), on: addDraft.whenDate === ymd(sat) });
+    o.push({ k: "w:someday", l: L("언젠가"), on: !addDraft.whenDate && addDraft.when === "someday" });
+    o.push({ k: "w:", l: L("없음"), on: !addDraft.whenDate && !addDraft.when });
   } else {
     var fri = nextWd(t, 5, 0), fri2 = addDays(fri, 7), dl = addDraft.deadline;
-    o.push({ k: "x:" + ymd(t), l: "오늘", on: dl === ymd(t) });
-    o.push({ k: "x:" + ymd(addDays(t, 1)), l: "내일", s: wdName(addDays(t, 1)), on: dl === ymd(addDays(t, 1)) });
-    if(ymd(fri) !== ymd(t) && ymd(fri) !== ymd(addDays(t, 1))) o.push({ k: "x:" + ymd(fri), l: "금요일", s: mdShort(fri), on: dl === ymd(fri) });
-    o.push({ k: "x:" + ymd(fri2), l: "다음 주 금", s: mdShort(fri2), on: dl === ymd(fri2) });
-    o.push({ k: "x:", l: "없음", on: !dl });
+    o.push({ k: "x:" + ymd(t), l: L("오늘"), on: dl === ymd(t) });
+    o.push({ k: "x:" + ymd(addDays(t, 1)), l: L("내일"), s: wdName(addDays(t, 1)), on: dl === ymd(addDays(t, 1)) });
+    if(ymd(fri) !== ymd(t) && ymd(fri) !== ymd(addDays(t, 1))) o.push({ k: "x:" + ymd(fri), l: L("금요일"), s: mdShort(fri), on: dl === ymd(fri) });
+    o.push({ k: "x:" + ymd(fri2), l: L("다음 주 금"), s: mdShort(fri2), on: dl === ymd(fri2) });
+    o.push({ k: "x:", l: L("없음"), on: !dl });
   }
   return o;
 }
@@ -2334,8 +2504,8 @@ function paintAddPanel(){
   var segs = addPanel.querySelectorAll(".qa-seg button");
   for(var i = 0; i < segs.length; i++) segs[i].classList.toggle("on", segs[i].getAttribute("data-tab") === addTab);
   var sw = $("segWhen"), sd = $("segDl");
-  if(sw) sw.textContent = addWhenLabel() || "없음";
-  if(sd){ var dd = addDraft.deadline ? parseYmd(addDraft.deadline) : null; sd.textContent = dd ? mdShort(dd) : "없음"; }
+  if(sw) sw.textContent = addWhenLabel() || L("없음");
+  if(sd){ var dd = addDraft.deadline ? parseYmd(addDraft.deadline) : null; sd.textContent = dd ? mdShort(dd) : L("없음"); }
   var q = addQuickOpts(), h = "";
   for(var j = 0; j < q.length; j++) h += '<button type="button" data-q="' + q[j].k + '"' + (q[j].on ? ' class="on"' : "") + ">" + esc(q[j].l) + (q[j].s ? " <small>" + esc(q[j].s) + "</small>" : "") + "</button>";
   addQuick.innerHTML = h;
@@ -2344,11 +2514,11 @@ function paintAddPanel(){
   var selY = addTab === "when" ? (addDraft.whenDate || (addDraft.when === "today" || addDraft.when === "evening" ? tY : (addDraft.when === "tomorrow" ? ymd(addDays(t, 1)) : ""))) : (addDraft.deadline || "");
   var markY = addTab === "deadline" ? addWhenValue() : "";
   if(!addCalMonth){ var b0 = parseYmd(selY) || t; addCalMonth = new Date(b0.getFullYear(), b0.getMonth(), 1); }
-  addMonthEl.textContent = addCalMonth.getFullYear() + "년 " + (addCalMonth.getMonth() + 1) + "월";
+  addMonthEl.textContent = window.I18N.month(addCalMonth);
   var start = addDays(addCalMonth, -addCalMonth.getDay());
   var weeks = Math.ceil((addCalMonth.getDay() + new Date(addCalMonth.getFullYear(), addCalMonth.getMonth() + 1, 0).getDate()) / 7);
   var c = "";
-  for(var w = 0; w < 7; w++) c += "<b>" + "일월화수목금토".charAt(w) + "</b>";
+  for(var w = 0; w < 7; w++) c += "<b>" + window.I18N.wd1(w) + "</b>";
   for(var n = 0; n < weeks * 7; n++){
     var d = addDays(start, n), y = ymd(d), cls = [];
     if(d.getMonth() !== addCalMonth.getMonth()) cls.push("o");
@@ -2413,13 +2583,13 @@ function submitAdd(){
       state.q = ""; if(qWide) qWide.value = ""; if(qBar) qBar.value = "";
       if(state.view === "logbook") setView("inbox");
       render();
-      toast(dest + "에 넣었어요");
+      toast(LT("{v}에 넣었어요", { v: dest }));
     } else {
-      toast((res && res.error) || "추가하지 못했어요");
+      toast((res && res.error) || L("추가하지 못했어요"));
     }
   }, function(){
     addGo.disabled = false;
-    toast("추가하지 못했어요");
+    toast(L("추가하지 못했어요"));
   });
 }
 
@@ -2430,20 +2600,20 @@ function openAddPop(kind, anchor){
   popFor = anchor;
   var h = "", t0 = ymd(today());
   if(kind === "when"){
-    h += '<div class="ph">언제</div>';
-    var opts = [["", IC.cal, "없음"], ["today", IC.today, "오늘"], ["evening", IC.anytime, "오늘 저녁"], ["tomorrow", IC.upcoming, "내일"], ["someday", IC.anytime, "언젠가"]];
+    h += '<div class="ph">' + L("언제") + '</div>';
+    var opts = [["", IC.cal, L("없음")], ["today", IC.today, L("오늘")], ["tomorrow", IC.upcoming, L("내일")], ["someday", IC.anytime, L("언젠가")]];
     for(var i = 0; i < opts.length; i++){
       var on = !addDraft.whenDate && addDraft.when === opts[i][0];
       h += '<button class="po' + (on ? " on" : "") + '" data-w="' + opts[i][0] + '">' + opts[i][1] + opts[i][2] + "</button>";
     }
-    h += '<div class="sep"></div><div class="datewrap"><input type="date" id="popDate" value="' + esc(addDraft.whenDate) + '" aria-label="날짜 지정"></div>';
+    h += '<div class="sep"></div><div class="datewrap"><input type="date" id="popDate" value="' + esc(addDraft.whenDate) + '" aria-label="' + L("날짜 지정") + '"></div>';
   } else if(kind === "deadline"){
-    h += '<div class="ph">마감일</div>';
-    h += '<div class="datewrap"><input type="date" id="popDate" value="' + esc(addDraft.deadline) + '" aria-label="마감일"><button class="btn" type="button" data-w="">없음</button></div>';
+    h += '<div class="ph">' + L("마감일") + '</div>';
+    h += '<div class="datewrap"><input type="date" id="popDate" value="' + esc(addDraft.deadline) + '" aria-label="' + L("마감일") + '"><button class="btn" type="button" data-w="">' + L("없음") + '</button></div>';
   } else {
-    h += '<div class="ph">분류</div>';
+    h += '<div class="ph">' + L("분류") + '</div>';
     for(var c = 0; c < CATS.length; c++){
-      h += '<button class="po' + (addDraft.cat === CATS[c] ? " on" : "") + '" data-c="' + CATS[c] + '">' + IC.tag + esc(CATS[c]) + "</button>";
+      h += '<button class="po' + (addDraft.cat === CATS[c] ? " on" : "") + '" data-c="' + CATS[c] + '">' + IC.tag + esc(L(CATS[c])) + "</button>";
     }
   }
   pop.innerHTML = h;
@@ -2496,20 +2666,20 @@ function openPop(kind, anchor){
   popFor = anchor;
   var h = "";
   if(kind === "when"){
-    h += '<div class="ph">언제</div>';
-    h += '<button class="po' + (!it.when ? " on" : "") + '" data-w="">' + IC.cal + '없음</button>';
-    h += '<button class="po' + (it.when === ymd(today()) && !it.evening ? " on" : "") + '" data-w="today">' + IC.today + '오늘</button>';
-    h += '<button class="po' + (it.when === ymd(today()) && it.evening ? " on" : "") + '" data-w="evening">' + IC.anytime + '저녁</button>';
-    h += '<button class="po' + (it.when === ymd(addDays(today(), 1)) ? " on" : "") + '" data-w="tomorrow">' + IC.upcoming + '내일</button>';
-    h += '<button class="po' + (it.when === "someday" ? " on" : "") + '" data-w="someday">' + IC.anytime + '언젠가</button>';
+    h += '<div class="ph">' + L("언제") + '</div>';
+    h += '<button class="po' + (!it.when ? " on" : "") + '" data-w="">' + IC.cal + L("없음") + '</button>';
+    h += '<button class="po' + (it.when === ymd(today()) && !it.evening ? " on" : "") + '" data-w="today">' + IC.today + L("오늘") + '</button>';
+    h += '<button class="po' + (it.when === ymd(today()) && it.evening ? " on" : "") + '" data-w="evening">' + IC.anytime + L("저녁") + '</button>';
+    h += '<button class="po' + (it.when === ymd(addDays(today(), 1)) ? " on" : "") + '" data-w="tomorrow">' + IC.upcoming + L("내일") + '</button>';
+    h += '<button class="po' + (it.when === "someday" ? " on" : "") + '" data-w="someday">' + IC.anytime + L("언젠가") + '</button>';
     h += '<div class="sep"></div>';
-    h += '<div class="datewrap"><input type="date" id="popDate" value="' + esc(it.when && it.when !== "someday" ? it.when : "") + '" aria-label="날짜 지정"></div>';
+    h += '<div class="datewrap"><input type="date" id="popDate" value="' + esc(it.when && it.when !== "someday" ? it.when : "") + '" aria-label="' + L("날짜 지정") + '"></div>';
   } else if(kind === "deadline"){
-    h += '<div class="ph">마감일</div>';
-    h += '<div class="datewrap"><input type="date" id="popDate" value="' + esc(it.deadline) + '" aria-label="마감일"><button class="btn" type="button" data-w="">없음</button></div>';
-    h += '<div class="pfoot"><button class="btn pri" type="button" id="popOk" style="width:100%">정하기</button></div>';
+    h += '<div class="ph">' + L("마감일") + '</div>';
+    h += '<div class="datewrap"><input type="date" id="popDate" value="' + esc(it.deadline) + '" aria-label="' + L("마감일") + '"><button class="btn" type="button" data-w="">' + L("없음") + '</button></div>';
+    h += '<div class="pfoot"><button class="btn pri" type="button" id="popOk" style="width:100%">' + L("정하기") + '</button></div>';
   } else {
-    h += '<div class="ph">분류</div>';
+    h += '<div class="ph">' + L("분류") + '</div>';
     for(var i = 0; i < CATS.length; i++){
       h += '<button class="po' + (it.category === CATS[i] ? " on" : "") + '" data-c="' + CATS[i] + '">' + IC.tag + esc(CATS[i]) + "</button>";
     }
@@ -2604,7 +2774,7 @@ board.addEventListener("click", function(ev){
   if(t.closest('[data-role="cl-add"]')){
     var it3 = find(id); if(!it3) return;
     var arr3 = it3.checklist.slice();
-    arr3.push({ id: "c" + Date.now().toString(36), text: "새 항목", done: false });
+    arr3.push({ id: "c" + Date.now().toString(36), text: L("새 항목"), done: false });
     queuePatch(id, { checklist: arr3 });
     render();
     setTimeout(function(){
@@ -2618,8 +2788,8 @@ board.addEventListener("click", function(ev){
   if(del){
     if(del.getAttribute("data-arm") === "0"){
       del.setAttribute("data-arm", "1");
-      del.textContent = "정말 삭제?";
-      setTimeout(function(){ if(del.isConnected){ del.setAttribute("data-arm", "0"); del.textContent = "삭제"; } }, 3200);
+      del.textContent = L("정말 삭제?");
+      setTimeout(function(){ if(del.isConnected){ del.setAttribute("data-arm", "0"); del.textContent = L("삭제"); } }, 3200);
       return;
     }
     doDelete(id); return;
@@ -2667,7 +2837,7 @@ board.addEventListener("keydown", function(ev){
     var it = find(id); if(!it) return;
     var ci = +t.getAttribute("data-ci");
     var arr = it.checklist.slice();
-    arr.splice(ci + 1, 0, { id: "c" + Date.now().toString(36), text: "새 항목", done: false });
+    arr.splice(ci + 1, 0, { id: "c" + Date.now().toString(36), text: L("새 항목"), done: false });
     queuePatch(id, { checklist: arr }, true);
     render();
     setTimeout(function(){
@@ -2706,14 +2876,14 @@ function doDelete(id){
         else state.items = state.items.filter(function(x){ return x.id !== id; });
         render();
         var nm = it.title.length > 14 ? it.title.slice(0, 14) + "…" : it.title;
-        if(S.hasUndo){ lastDeleted = it; toast(nm + " 삭제했어", "실행취소"); }
-        else toast(nm + " 삭제했어");
+        if(S.hasUndo){ lastDeleted = it; toast(LT("{t} 삭제했어", { t: nm }), L("실행취소")); }
+        else toast(LT("{t} 삭제했어", { t: nm }));
       } else {
-        toast((res && res.error) || "삭제하지 못했어요");
+        toast((res && res.error) || L("삭제하지 못했어요"));
         render();
       }
     }, function(){
-      toast("삭제하지 못했어요"); render();
+      toast(L("삭제하지 못했어요")); render();
     });
   }, 140);
 }
@@ -2735,8 +2905,8 @@ if(toastBtn){
     toastEl.classList.remove("on");
     if(S.restore){
       S.restore(it).then(function(res){
-        if(res && res.ok){ if(res.items) state.items = res.items.map(norm); render(); toast("되살렸어요"); }
-        else toast("되살리지 못했어요");
+        if(res && res.ok){ if(res.items) state.items = res.items.map(norm); render(); toast(L("되살렸어요")); }
+        else toast(L("되살리지 못했어요"));
       });
     }
   });
@@ -2838,6 +3008,58 @@ if(moreBtn && moreMenu){
   document.addEventListener("keydown", function(ev){ if(ev.key === "Escape" && !moreMenu.hidden) moreOpen(false); });
 }
 
+/* ── 언어 전환: 고정 마크업 번역(원문 보관 후 다시 적용), 동적 화면은 다시 그림 ── */
+var I18N_SKIP = { board: 1, nlprev: 1, addQuick: 1, addCal: 1, addMonth: 1, segWhen: 1, segDl: 1, banner: 1, pop: 1, vTitle: 1, vSub: 1, synText: 1, setConn: 1, setData: 1, aiState: 1, moreTheme: 1, addDest: 1, addCatBtn: 1, addWhenBtn: 1, addDlBtn: 1, langSeg: 1 };
+var I18N_HTML = ["note"];
+var i18nNodes = null, i18nAttrs = null;
+function i18nCollect(){
+  i18nNodes = []; i18nAttrs = [];
+  var hasKo = /[가-힣]/;
+  (function walk(el){
+    if(el.tagName === "SCRIPT" || el.tagName === "STYLE" || el.tagName === "svg") return;
+    ["placeholder", "aria-label", "title"].forEach(function(a){
+      var v = el.getAttribute && el.getAttribute(a);
+      if(v && hasKo.test(v)) i18nAttrs.push({ el: el, a: a, ko: v });
+    });
+    if(el.id && I18N_SKIP[el.id]) return;   /* 내용이 바뀌는 요소는 자체 속성만 번역 */
+    if(el.id && I18N_HTML.indexOf(el.id) >= 0){ i18nNodes.push({ html: el, ko: el.innerHTML.trim() }); return; }
+    for(var c = el.firstChild; c; c = c.nextSibling){
+      if(c.nodeType === 3){ if(hasKo.test(c.nodeValue)) i18nNodes.push({ node: c, ko: c.nodeValue }); }
+      else if(c.nodeType === 1) walk(c);
+    }
+  })(document.body);
+}
+function i18nApplyStatic(){
+  if(!i18nNodes) i18nCollect();
+  for(var i = 0; i < i18nNodes.length; i++){
+    var n = i18nNodes[i];
+    if(n.html){ n.html.innerHTML = L(n.ko); continue; }
+    var raw = n.ko, t = raw.trim();
+    n.node.nodeValue = raw.replace(t, L(t));
+  }
+  for(var j = 0; j < i18nAttrs.length; j++){ var a = i18nAttrs[j]; a.el.setAttribute(a.a, L(a.ko)); }
+  document.documentElement.lang = window.I18N.lang;
+  document.title = window.I18N.lang === "en" ? "To-dos · todo-app" : "할 일 · todo-app";
+  var ls = $("langSeg");
+  if(ls){ var bs = ls.querySelectorAll("button"); for(var k = 0; k < bs.length; k++) bs[k].classList.toggle("on", bs[k].getAttribute("data-lang") === window.I18N.lang); }
+}
+function setLang(v){
+  window.I18N.set(v);
+  i18nApplyStatic();
+  paintTheme(); paintSync(); paintAi();
+  bannerKey = ""; renderBanner();
+  if(typeof paintAddChips === "function") paintAddChips();
+  render();
+  if(typeof nlPaint === "function" && nlin) nlPaint();
+}
+(function(){
+  var ls = $("langSeg");
+  if(ls) ls.addEventListener("click", function(ev){
+    var b = ev.target.closest ? ev.target.closest("button") : null;
+    if(b && b.getAttribute("data-lang") !== window.I18N.lang) setLang(b.getAttribute("data-lang"));
+  });
+})();
+i18nApplyStatic();
 if(themeSeg){
   themeSeg.addEventListener("click", function(ev){
     var b = ev.target.closest ? ev.target.closest("button") : null;
@@ -2907,17 +3129,17 @@ if(patClear) patClear.addEventListener("click", function(){
     state.items = [];
     showPatBox(true);
     render();
-    toast("연결을 해제했어요");
+    toast(L("연결을 해제했어요"));
   });
 });
 if(syncNow) syncNow.addEventListener("click", function(){
   if(!S.status().configured){ showPatBox(true); return; }
   S.clearError();
-  refresh(true).then(function(){ var s0 = S.status(); toast(s0.error || s0.offline ? "동기화 실패" : "동기화했어요"); });
+  refresh(true).then(function(){ var s0 = S.status(); toast(L(s0.error || s0.offline ? "동기화 실패" : "동기화했어요")); });
 });
 function connect(token){
   token = String(token || "").trim();
-  if(!token){ toast("토큰을 입력해 주세요"); return; }
+  if(!token){ toast(L("토큰을 입력해 주세요")); return; }
   S.connect(token).then(function(res){
     if(res && res.ok){
       bannerKey = "";
@@ -2925,12 +3147,12 @@ function connect(token){
       if(patInput) patInput.value = "";
       var el = $("bPat"); if(el) el.value = "";
       refresh();
-      toast("GitHub에 연결했어요");
+      toast(L("GitHub에 연결했어요"));
     } else {
-      toast((res && res.error) || "연결하지 못했어요");
+      toast((res && res.error) || L("연결하지 못했어요"));
       renderBanner();
     }
-  }, function(){ toast("연결하지 못했어요"); });
+  }, function(){ toast(L("연결하지 못했어요")); });
 }
 
 /* ── 자연어 입력바 ────────────────────────────────────
@@ -2958,6 +3180,7 @@ function aiParse(text){
     + "사용자가 한국어로 적은 할 일 한 문장에서 아래 항목을 뽑아 JSON 객체 하나만 출력하세요. 설명은 쓰지 마세요.\n"
     + '{"title": 날짜, 마감, 분류 표현을 뺀 할 일 제목, "when": 그 일을 할 날짜 "YYYY-MM-DD" 또는 "someday" 또는 "", '
     + '"deadline": 마감일 "YYYY-MM-DD" 또는 "", "evening": true 또는 false, "category": "업무", "금융", "생활", "세무", "기타" 중 하나}\n'
+    + "문장이 영어여도 같은 형식으로 답하고, title 은 입력한 언어 그대로 둡니다. by, due, before, until 이 붙은 날짜도 deadline 입니다.\n"
     + "규칙: '까지', '전에', '전까지', '마감', '이내', '안에'가 붙은 날짜는 deadline 입니다. 오후 3시 같은 시각은 제목에 남깁니다. 날짜가 없으면 빈 문자열입니다. 명절, 기념일은 해당 연도의 실제 날짜로 계산하세요.";
   var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
   var to = setTimeout(function(){ if(ctl) ctl.abort(); }, 8000);
@@ -2973,12 +3196,12 @@ function aiParse(text){
     body: JSON.stringify({ model: AI_MODEL, max_tokens: 300, system: sys, messages: [{ role: "user", content: text }] })
   }).then(function(r){
     clearTimeout(to);
-    if(!r.ok) throw new Error(r.status === 401 ? "API 키가 유효하지 않아요" : ("AI 해석 실패(" + r.status + ")"));
+    if(!r.ok) throw new Error(r.status === 401 ? L("API 키가 유효하지 않아요") : LT("AI 해석 실패({s})", { s: r.status }));
     return r.json();
   }).then(function(j){
     var txt = (j.content || []).map(function(c){ return c.text || ""; }).join("");
     var m = txt.match(/\{[\s\S]*\}/);
-    if(!m) throw new Error("AI 응답을 읽지 못했어요");
+    if(!m) throw new Error(L("AI 응답을 읽지 못했어요"));
     var o = JSON.parse(m[0]);
     var isD = function(v){ return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !!parseYmd(v); };
     return {
@@ -2992,12 +3215,12 @@ function aiParse(text){
 }
 
 function nlLabel(v){
-  if(!v || v === "someday") return v === "someday" ? "언젠가" : "";
+  if(!v || v === "someday") return v === "someday" ? L("언젠가") : "";
   var d = parseYmd(v); if(!d) return "";
   var n = diffDays(d, today());
-  if(n === 0) return "오늘";
-  if(n === 1) return "내일";
-  return mdShort(d) + " (" + "일월화수목금토".charAt(d.getDay()) + ")";
+  if(n === 0) return L("오늘");
+  if(n === 1) return L("내일");
+  return mdShort(d) + " (" + window.I18N.wd(d) + ")";
 }
 
 /* 현재 입력 해석 결과(규칙 + AI 보조 병합) */
@@ -3028,39 +3251,39 @@ function nlPaint(){
   var text = nlin.value;
   var has = !!text.trim();
   nlgo.innerHTML = has ? NL_ICON_SEND : NL_ICON_PLUS;
-  nlgo.setAttribute("aria-label", has ? "추가" : "새 할 일 (자세히)");
+  nlgo.setAttribute("aria-label", L(has ? "추가" : "새 할 일 (자세히)"));
   nlbar.classList.toggle("has", has);
   if(!has){ nlprev.hidden = true; nlprev.innerHTML = ""; return; }
   var r = nlResult();
   var f = nlFields(r);
   var chips = "";
   if(r.ai){
-    if(f.when) chips += '<span class="nlc w"><i>언제</i>' + esc(nlLabel(f.when)) + (f.evening ? " 저녁" : "") + "</span>";
-    if(f.deadline) chips += '<span class="nlc d"><i>마감</i>' + esc(nlLabel(f.deadline)) + "</span>";
-    chips += '<span class="nlc c"><i>분류</i>' + esc(f.category) + "</span>";
-    chips += '<button class="nlc ai" type="button" data-nl="ai-off">AI 해석 끄기</button>';
+    if(f.when) chips += '<span class="nlc w"><i>' + L("언제") + '</i>' + esc(nlLabel(f.when)) + (f.evening ? L(" 저녁") : "") + "</span>";
+    if(f.deadline) chips += '<span class="nlc d"><i>' + L("마감") + '</i>' + esc(nlLabel(f.deadline)) + "</span>";
+    chips += '<span class="nlc c"><i>' + L("분류") + '</i>' + esc(L(f.category)) + "</span>";
+    chips += '<button class="nlc ai" type="button" data-nl="ai-off">' + L("AI 해석 끄기") + '</button>';
   } else {
     for(var i = 0; i < r.tokens.length; i++){
       var tk = r.tokens[i], cls = tk.type === "deadline" ? "d" : (tk.type === "cat" ? "c" : "w");
-      var k = tk.type === "deadline" ? "마감" : (tk.type === "cat" ? "분류" : (tk.type === "eve" ? "" : "언제"));
-      nlOffLabel[tk.key] = tk.label;
-      chips += '<button class="nlc ' + cls + '" type="button" data-nl="off" data-key="' + esc(tk.key) + '" title="누르면 해제">'
-        + (k ? "<i>" + k + "</i>" : "") + esc(tk.label) + (tk.guess ? "<em>추정</em>" : "") + "</button>";
+      var k = L(tk.type === "deadline" ? "마감" : (tk.type === "cat" ? "분류" : (tk.type === "eve" ? "" : "언제")));
+      nlOffLabel[tk.key] = tk.type === "cat" ? L(tk.label) : tk.label;
+      chips += '<button class="nlc ' + cls + '" type="button" data-nl="off" data-key="' + esc(tk.key) + '" title="' + L("누르면 해제") + '">'
+        + (k ? "<i>" + k + "</i>" : "") + esc(tk.type === "cat" ? L(tk.label) : tk.label) + (tk.guess ? "<em>" + L("추정") + "</em>" : "") + "</button>";
     }
-    if(!r.when && f.when) chips += '<span class="nlc w dim"><i>언제</i>오늘 (현재 보기)</span>';
-    if(!r.category) chips += '<span class="nlc c dim"><i>분류</i>기타</span>';
+    if(!r.when && f.when) chips += '<span class="nlc w dim"><i>' + L("언제") + '</i>' + L("오늘 (현재 보기)") + '</span>';
+    if(!r.category) chips += '<span class="nlc c dim"><i>' + L("분류") + '</i>' + L("기타") + '</span>';
     for(var j = 0; j < nlOff.length; j++){
-      chips += '<button class="nlc off" type="button" data-nl="on" data-key="' + esc(nlOff[j]) + '" title="다시 적용">' + esc(nlOffLabel[nlOff[j]] || nlOff[j]) + "</button>";
+      chips += '<button class="nlc off" type="button" data-nl="on" data-key="' + esc(nlOff[j]) + '" title="' + L("다시 적용") + '">' + esc(nlOffLabel[nlOff[j]] || nlOff[j]) + "</button>";
     }
   }
   var hint;
-  if(nlAi.busy && nlAi.text === text) hint = '<span class="nlspin"></span>AI로 해석하는 중';
-  else if(r.ai) hint = "<b>AI 보조 해석</b>, Enter로 추가";
-  else if(nlAi.err && nlAi.text === text) hint = esc(nlAi.err) + ", 규칙 해석으로 추가";
-  else if(r.unresolved && aiKey()) hint = "풀지 못한 표현이 있어 AI 해석을 기다려요";
-  else if(r.unresolved) hint = "날짜 표현 일부를 풀지 못했어요. 칩을 확인하거나 설정에서 AI 보조를 켜세요";
-  else hint = "<b>Enter</b>로 추가, 칩을 누르면 해제";
-  nlprev.innerHTML = '<div class="nlt">' + esc(f.title || "제목 없음") + "</div>"
+  if(nlAi.busy && nlAi.text === text) hint = '<span class="nlspin"></span>' + L("AI로 해석하는 중");
+  else if(r.ai) hint = L("<b>AI 보조 해석</b>, Enter로 추가");
+  else if(nlAi.err && nlAi.text === text) hint = LT("{e}, 규칙 해석으로 추가", { e: esc(nlAi.err) });
+  else if(r.unresolved && aiKey()) hint = L("풀지 못한 표현이 있어 AI 해석을 기다려요");
+  else if(r.unresolved) hint = L("날짜 표현 일부를 풀지 못했어요. 칩을 확인하거나 설정에서 AI 보조를 켜세요");
+  else hint = L("<b>Enter</b>로 추가, 칩을 누르면 해제");
+  nlprev.innerHTML = '<div class="nlt">' + esc(f.title || L("제목 없음")) + "</div>"
     + '<div class="nlchips">' + chips + "</div>"
     + '<div class="nlhint">' + hint + "</div>";
   nlprev.hidden = false;
@@ -3082,7 +3305,7 @@ function nlMaybeAi(force){
     nlPaint();
   }, function(e){
     if(nlAi.text !== text) return;
-    nlAi.busy = false; nlAi.err = (e && e.name === "AbortError") ? "AI 응답이 늦어요" : ((e && e.message) || "AI 해석 실패");
+    nlAi.busy = false; nlAi.err = (e && e.name === "AbortError") ? L("AI 응답이 늦어요") : ((e && e.message) || L("AI 해석 실패"));
     nlPaint();
   });
   nlAi.p = job;
@@ -3102,7 +3325,7 @@ function nlSubmit(){
     if(!f.title){ nlSending = false; return; }
     return S.create(f).then(function(res){
       nlSending = false;
-      if(!(res && res.ok)){ toast((res && res.error) || "추가하지 못했어요"); return; }
+      if(!(res && res.ok)){ toast((res && res.error) || L("추가하지 못했어요")); return; }
       if(res.items) state.items = res.items.map(norm);
       var it = res.items && res.items.length ? norm(res.items[res.items.length - 1]) : null;
       nlin.value = ""; nlOff = []; nlOffLabel = {}; nlAi = { text: "", res: null, busy: false, err: "" };
@@ -3111,10 +3334,10 @@ function nlSubmit(){
       state.q = ""; if(qWide) qWide.value = ""; if(qBar) qBar.value = "";
       render();
       var where = !it ? "" : (inToday(it) ? "오늘" : (inUpcoming(it) ? "예정" : (it.when === "someday" ? "언제든" : "수집함")));
-      var nm = it ? (it.title.length > 12 ? it.title.slice(0, 12) + "…" : it.title) : "할 일";
-      toast(nm + " → " + (where || "수집함") + "에 넣었어요");
+      var nm = it ? (it.title.length > 12 ? it.title.slice(0, 12) + "…" : it.title) : L("할 일");
+      toast(LT("{t} → {v}에 넣었어요", { t: nm, v: L(where || "수집함") }));
     });
-  }).catch(function(){ nlSending = false; toast("추가하지 못했어요"); });
+  }).catch(function(){ nlSending = false; toast(L("추가하지 못했어요")); });
 }
 
 if(nlin && nlform){
@@ -3137,7 +3360,7 @@ if(nlin && nlform){
     var act = b.getAttribute("data-nl"), key = b.getAttribute("data-key");
     if(act === "off" && key && nlOff.indexOf(key) < 0) nlOff.push(key);
     else if(act === "on" && key) nlOff = nlOff.filter(function(x){ return x !== key; });
-    else if(act === "ai-off"){ nlAi = { text: nlin.value, res: null, busy: false, err: "AI 해석을 껐어요" }; }
+    else if(act === "ai-off"){ nlAi = { text: nlin.value, res: null, busy: false, err: L("AI 해석을 껐어요") }; }
     nlPaint();
   });
   nlin.addEventListener("focus", function(){ document.body.classList.add("nl-focus"); nlKb(); });
@@ -3177,15 +3400,15 @@ if(window.visualViewport){
 
 /* 설정: AI 보조 키 */
 var aiKeyIn = $("aiKey"), aiSave = $("aiSave"), aiClear = $("aiClear"), aiState = $("aiState");
-function paintAi(){ if(aiState) aiState.textContent = aiKey() ? "켜짐" : "꺼짐"; if(aiClear) aiClear.hidden = !aiKey(); }
+function paintAi(){ if(aiState) aiState.textContent = L(aiKey() ? "켜짐" : "꺼짐"); if(aiClear) aiClear.hidden = !aiKey(); }
 if(aiSave) aiSave.addEventListener("click", function(){
   var v = (aiKeyIn && aiKeyIn.value || "").trim();
-  if(!v){ toast("API 키를 입력해 주세요"); return; }
-  lsSet(K_AI, v); if(aiKeyIn) aiKeyIn.value = ""; paintAi(); toast("AI 보조 해석을 켰어요");
+  if(!v){ toast(L("API 키를 입력해 주세요")); return; }
+  lsSet(K_AI, v); if(aiKeyIn) aiKeyIn.value = ""; paintAi(); toast(L("AI 보조 해석을 켰어요"));
 });
 if(aiClear) aiClear.addEventListener("click", function(){
   try{ localStorage.removeItem(K_AI); }catch(e){}
-  paintAi(); toast("AI 보조 해석을 껐어요");
+  paintAi(); toast(L("AI 보조 해석을 껐어요"));
 });
 paintAi();
 
