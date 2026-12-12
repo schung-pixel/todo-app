@@ -684,6 +684,47 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
   .mv:active{background:var(--side)}
   .nlbar{left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom))}
 }
+
+/* ── + 추가 카드(Quick Entry) ─────────────────────────── */
+.modal.qadd{left:12px;right:12px;bottom:auto;top:calc(12px + env(safe-area-inset-top));padding:0;max-width:560px;
+  border:1px solid var(--hair-2);border-radius:22px;overflow:hidden;box-shadow:var(--pop);
+  transform:translateY(-14px);opacity:0;transition:transform .2s ease,opacity .2s ease,visibility 0s linear .2s}
+.modal.qadd.on{transform:none;opacity:1;transition:transform .2s ease,opacity .2s ease,visibility 0s}
+.qa-in{padding:18px 18px 10px}
+.qa-t{display:flex;align-items:center;gap:12px;padding-right:46px}
+.qa-cb{width:22px;height:22px;border:1.8px solid var(--hair-2);border-radius:50%;flex:none}
+.qa-title{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:19px;font-weight:600;color:var(--ink);padding:4px 0}
+.qa-title::placeholder{color:var(--muted-2)}
+.qa-notes{display:block;width:calc(100% - 34px);margin:6px 0 0 34px;border:0;outline:0;background:none;resize:none;overflow:hidden;
+  font:inherit;font-size:15.5px;line-height:1.45;color:var(--ink-2);padding:0;min-height:22px}
+.qa-notes::placeholder{color:var(--muted-2)}
+.qa-tools{display:flex;align-items:center;gap:6px;margin:16px 0 2px 34px}
+.qa-tools .spacer{flex:1}
+.qa-chip{height:32px;padding:0 13px;border-radius:16px;font:inherit;font-size:14px;font-weight:700;border:0;
+  background:var(--side);color:var(--ink-2)}
+.qa-chip.c-업무{background:#E3EDFF;color:#1F5FD6}.qa-chip.c-금융{background:#E2F5EA;color:#15794A}
+.qa-chip.c-생활{background:#FFF1DE;color:#A15C07}.qa-chip.c-세무{background:#F1E8FF;color:#6B3FC4}
+[data-theme="dark"] .qa-chip.c-업무{background:rgba(80,140,255,.18);color:#8DB4FF}[data-theme="dark"] .qa-chip.c-금융{background:rgba(40,190,110,.18);color:#7EDCA8}
+[data-theme="dark"] .qa-chip.c-생활{background:rgba(245,160,40,.18);color:#F5C27A}[data-theme="dark"] .qa-chip.c-세무{background:rgba(150,100,255,.2);color:#C3A6FF}
+.qa-ic{height:38px;min-width:38px;padding:0 8px;border-radius:10px;border:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  color:var(--muted);font:inherit;font-size:13.5px;font-weight:700}
+.qa-ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.qa-ic.set{color:var(--blue);background:var(--blue-soft)}
+.qa-ic.dl.set{color:var(--flag);background:var(--flag-soft)}
+.qa-ic:active{background:var(--hover)}
+.qa-foot{display:flex;align-items:center;gap:8px;padding:12px 14px 12px 18px;background:var(--side);border-top:1px solid var(--hair)}
+.qa-dest{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:15.5px;font-weight:600}
+.qa-dest svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.qa-save{margin-left:auto;height:44px;padding:0 30px;border-radius:22px;border:0;background:var(--blue);color:#fff;font:inherit;font-size:16px;font-weight:700}
+.qa-save:disabled{opacity:.5}
+.qa-x{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;border:1px solid var(--hair-2);background:var(--paper);
+  display:grid;place-items:center;color:var(--ink-2)}
+.qa-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.pop.over{z-index:90}
+@media (min-width:900px){
+  .modal.qadd{top:12vh;bottom:auto;left:0;right:0;max-width:520px;transform:translateY(-14px);opacity:0}
+  .modal.qadd.on{transform:none;opacity:1}
+}
 </style>
 </head>
 <body>
@@ -794,43 +835,25 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
 
 <div class="shade" id="shade"></div>
 
-<div class="modal" id="addModal" role="dialog" aria-modal="true" aria-labelledby="addTitle" aria-hidden="true">
-  <div class="mh">
-    <h2 id="addTitle">새 할 일</h2>
-    <button class="x" type="button" data-close="addModal" aria-label="닫기">×</button>
-  </div>
-  <input class="qadd-input" id="addTitleIn" type="text" placeholder="무엇을 할까?" autocomplete="off" maxlength="200" aria-label="할 일 제목">
-  <div class="frow">
-    <span class="flab">When</span>
-    <div class="chips" id="addWhen">
-      <button class="ch" type="button" data-w="">없음</button>
-      <button class="ch" type="button" data-w="today">오늘</button>
-      <button class="ch" type="button" data-w="evening">저녁</button>
-      <button class="ch" type="button" data-w="tomorrow">내일</button>
-      <button class="ch" type="button" data-w="someday">언젠가</button>
-      <input class="dtin" id="addWhenDate" type="date" aria-label="날짜 지정">
+<div class="modal qadd" id="addModal" role="dialog" aria-modal="true" aria-label="새 할 일" aria-hidden="true">
+  <div class="qa-in">
+    <div class="qa-t">
+      <span class="qa-cb" aria-hidden="true"></span>
+      <input class="qa-title" id="addTitleIn" type="text" placeholder="새 할 일" autocomplete="off" maxlength="200" enterkeyhint="done" aria-label="할 일 제목">
+    </div>
+    <textarea class="qa-notes" id="addNotesIn" rows="1" placeholder="메모" aria-label="메모"></textarea>
+    <div class="qa-tools">
+      <button class="qa-chip" id="addCatBtn" type="button" aria-label="분류">기타</button>
+      <span class="spacer"></span>
+      <button class="qa-ic" id="addWhenBtn" type="button" aria-label="언제"></button>
+      <button class="qa-ic dl" id="addDlBtn" type="button" aria-label="마감"></button>
     </div>
   </div>
-  <div class="frow">
-    <span class="flab">마감</span>
-    <input class="dtin" id="addDeadline" type="date" aria-label="마감일">
-    <button class="ch" id="addDeadlineClear" type="button">없음</button>
+  <div class="qa-foot">
+    <span class="qa-dest" id="addDest"></span>
+    <button class="qa-save" id="addGo" type="button">저장</button>
   </div>
-  <div class="frow">
-    <span class="flab">분류</span>
-    <div class="chips" id="addCat">
-      <button class="ch" type="button" data-c="업무">업무</button>
-      <button class="ch" type="button" data-c="금융">금융</button>
-      <button class="ch" type="button" data-c="생활">생활</button>
-      <button class="ch" type="button" data-c="세무">세무</button>
-      <button class="ch" type="button" data-c="기타">기타</button>
-    </div>
-  </div>
-  <div class="mfoot">
-    <button class="btn ghost" type="button" data-close="addModal">취소</button>
-    <span class="spacer"></span>
-    <button class="btn pri" id="addGo" type="button">추가</button>
-  </div>
+  <button class="qa-x" type="button" data-close="addModal" aria-label="닫기"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg></button>
 </div>
 
 <div class="modal" id="setModal" role="dialog" aria-modal="true" aria-labelledby="setTitle" aria-hidden="true">
@@ -1518,8 +1541,8 @@ var vTitle = $("vTitle"), vSub = $("vSub"), bannerEl = $("banner"), noteEl = $("
 var navEl = $("nav"), mstrip = $("mstrip");
 var qWide = $("qWide"), qBar = $("qbar"), findbar = $("findbar"), findBtn = $("findBtn");
 var shade = $("shade"), addModal = $("addModal"), setModal = $("setModal");
-var addTitleIn = $("addTitleIn"), addWhenBox = $("addWhen"), addWhenDate = $("addWhenDate");
-var addDeadline = $("addDeadline"), addDeadlineClear = $("addDeadlineClear"), addCatBox = $("addCat"), addGo = $("addGo");
+var addTitleIn = $("addTitleIn"), addNotesIn = $("addNotesIn"), addCatBtn = $("addCatBtn"), addWhenBtn = $("addWhenBtn");
+var addDlBtn = $("addDlBtn"), addDest = $("addDest"), addGo = $("addGo");
 var themeSeg = $("themeSeg"), themeBtn = $("themeBtn"), setBtn = $("setBtn"), msetBtn = $("msetBtn");
 var setConn = $("setConn"), setMeta = $("setMeta"), patBox = $("patBox"), patInput = $("patInput");
 var patSave = $("patSave"), patChange = $("patChange"), patClear = $("patClear"), syncNow = $("syncNow");
@@ -2160,23 +2183,45 @@ function toggleDone(id){
 function resetAdd(){
   addDraft = { when: "", whenDate: "", deadline: "", cat: "기타" };
   if(addTitleIn) addTitleIn.value = "";
-  if(addWhenDate) addWhenDate.value = "";
-  if(addDeadline) addDeadline.value = "";
+  if(addNotesIn){ addNotesIn.value = ""; addNotesIn.style.height = ""; }
   paintAddChips();
 }
+function addWhenLabel(){
+  if(addDraft.whenDate){ var d = parseYmd(addDraft.whenDate); return d ? (mdShort(d) + " (" + "일월화수목금토".charAt(d.getDay()) + ")") : ""; }
+  return { today: "오늘", evening: "오늘 저녁", tomorrow: "내일", someday: "언젠가" }[addDraft.when] || "";
+}
+function addDestView(){
+  var w = addWhenValue();
+  if(!w) return "inbox";
+  if(w === "someday") return "anytime";
+  return w <= ymd(today()) ? "today" : "upcoming";
+}
 function paintAddChips(){
-  var chs = addWhenBox ? addWhenBox.querySelectorAll(".ch") : [];
-  for(var i = 0; i < chs.length; i++) chs[i].classList.toggle("on", chs[i].getAttribute("data-w") === addDraft.when && !addDraft.whenDate);
-  var cs = addCatBox ? addCatBox.querySelectorAll(".ch") : [];
-  for(var j = 0; j < cs.length; j++) cs[j].classList.toggle("on", cs[j].getAttribute("data-c") === addDraft.cat);
-  if(addWhenDate) addWhenDate.classList.toggle("on-date", !!addDraft.whenDate);
+  if(addCatBtn){
+    addCatBtn.textContent = addDraft.cat || "기타";
+    addCatBtn.className = "qa-chip c-" + (addDraft.cat || "기타");
+  }
+  if(addWhenBtn){
+    var wl = addWhenLabel();
+    addWhenBtn.innerHTML = IC.cal + (wl ? "<span>" + esc(wl) + "</span>" : "");
+    addWhenBtn.classList.toggle("set", !!wl);
+  }
+  if(addDlBtn){
+    var dd = addDraft.deadline ? parseYmd(addDraft.deadline) : null;
+    addDlBtn.innerHTML = IC.flag + (dd ? "<span>" + esc(mdShort(dd)) + "</span>" : "");
+    addDlBtn.classList.toggle("set", !!dd);
+  }
+  if(addDest){
+    var v = VIEWS[addDestView()];
+    addDest.innerHTML = v.icon + esc(v.name);
+  }
 }
 function openingAdd(){
   resetAdd();
   if(state.view === "today"){ addDraft.when = "today"; }
   paintAddChips();
   openSheet(addModal);
-  setTimeout(function(){ try{ addTitleIn.focus(); }catch(e){} }, 220);
+  setTimeout(function(){ try{ addTitleIn.focus(); }catch(e){} }, 120);
 }
 function addWhenValue(){
   if(addDraft.whenDate) return addDraft.whenDate;
@@ -2192,25 +2237,27 @@ function submitAdd(){
   if(!title){ try{ addTitleIn.focus(); }catch(e){} return; }
   var when = addWhenValue();
   var evening = addDraft.when === "evening" && !addDraft.whenDate;
-  var deadline = addDeadline.value || "";
+  var deadline = addDraft.deadline || "";
   if(deadline && !parseYmd(deadline)) deadline = "";
   var fields = {
-    title: title, notes: "", checklist: [],
+    title: title, notes: (addNotesIn && addNotesIn.value || "").trim(), checklist: [],
     when: when, evening: evening,
     deadline: deadline, due: deadline,
     category: addDraft.cat || "기타"
   };
   addGo.disabled = true;
+  closePop();
   S.create(fields).then(function(res){
     addGo.disabled = false;
     if(res && res.ok){
       if(res.items) state.items = res.items.map(norm);
+      var dest = VIEWS[addDestView()].name;
       closeSheet(addModal);
       resetAdd();
       state.q = ""; if(qWide) qWide.value = ""; if(qBar) qBar.value = "";
       if(state.view === "logbook") setView("inbox");
       render();
-      toast("할 일을 넣었어요");
+      toast(dest + "에 넣었어요");
     } else {
       toast((res && res.error) || "추가하지 못했어요");
     }
@@ -2220,10 +2267,57 @@ function submitAdd(){
   });
 }
 
+/* 추가 카드 전용 팝오버: 언제, 마감, 분류 */
+function openAddPop(kind, anchor){
+  if(popFor === anchor && !pop.hidden){ closePop(); return; }
+  closePop();
+  popFor = anchor;
+  var h = "", t0 = ymd(today());
+  if(kind === "when"){
+    h += '<div class="ph">언제</div>';
+    var opts = [["", IC.cal, "없음"], ["today", IC.today, "오늘"], ["evening", IC.anytime, "오늘 저녁"], ["tomorrow", IC.upcoming, "내일"], ["someday", IC.anytime, "언젠가"]];
+    for(var i = 0; i < opts.length; i++){
+      var on = !addDraft.whenDate && addDraft.when === opts[i][0];
+      h += '<button class="po' + (on ? " on" : "") + '" data-w="' + opts[i][0] + '">' + opts[i][1] + opts[i][2] + "</button>";
+    }
+    h += '<div class="sep"></div><div class="datewrap"><input type="date" id="popDate" value="' + esc(addDraft.whenDate) + '" aria-label="날짜 지정"></div>';
+  } else if(kind === "deadline"){
+    h += '<div class="ph">마감일</div>';
+    h += '<div class="datewrap"><input type="date" id="popDate" value="' + esc(addDraft.deadline) + '" aria-label="마감일"><button class="btn" type="button" data-w="">없음</button></div>';
+  } else {
+    h += '<div class="ph">분류</div>';
+    for(var c = 0; c < CATS.length; c++){
+      h += '<button class="po' + (addDraft.cat === CATS[c] ? " on" : "") + '" data-c="' + CATS[c] + '">' + IC.tag + esc(CATS[c]) + "</button>";
+    }
+  }
+  pop.innerHTML = h;
+  pop.classList.add("over");
+  pop.setAttribute("data-kind", kind);
+  placePop(anchor);
+  setTimeout(function(){ document.addEventListener("click", onDocClick, true); }, 0);
+  pop.onclick = function(ev){
+    var b = ev.target.closest ? ev.target.closest("button") : null;
+    if(!b) return;
+    if(b.hasAttribute("data-c")){ addDraft.cat = b.getAttribute("data-c"); }
+    else if(b.hasAttribute("data-w")){
+      if(kind === "deadline") addDraft.deadline = "";
+      else { addDraft.when = b.getAttribute("data-w"); addDraft.whenDate = ""; }
+    } else return;
+    closePop(); paintAddChips();
+  };
+  var pd = $("popDate");
+  if(pd) pd.addEventListener("change", function(){
+    if(!pd.value || !parseYmd(pd.value)) return;
+    if(kind === "deadline") addDraft.deadline = pd.value;
+    else { addDraft.whenDate = pd.value; addDraft.when = ""; }
+    closePop(); paintAddChips();
+  });
+}
+
 /* ── 팝오버 ───────────────────────────────────────────── */
 var popFor = null;
 function closePop(){
-  pop.hidden = true; pop.innerHTML = ""; popFor = null;
+  pop.hidden = true; pop.innerHTML = ""; popFor = null; pop.classList.remove("over");
   document.removeEventListener("click", onDocClick, true);
 }
 function onDocClick(ev){
@@ -2605,35 +2699,13 @@ document.addEventListener("keydown", function(ev){
   }
 });
 
-/* 추가 시트 */
-if(addWhenBox){
-  addWhenBox.addEventListener("click", function(ev){
-    var b = ev.target.closest ? ev.target.closest(".ch") : null;
-    if(!b) return;
-    addDraft.when = b.getAttribute("data-w");
-    addDraft.whenDate = "";
-    if(addWhenDate) addWhenDate.value = "";
-    paintAddChips();
-  });
-}
-if(addWhenDate){
-  addWhenDate.addEventListener("change", function(){
-    addDraft.whenDate = addWhenDate.value || "";
-    addDraft.when = "";
-    paintAddChips();
-  });
-}
-if(addDeadlineClear){
-  addDeadlineClear.addEventListener("click", function(){ addDeadline.value = ""; });
-}
-if(addCatBox){
-  addCatBox.addEventListener("click", function(ev){
-    var b = ev.target.closest ? ev.target.closest(".ch") : null;
-    if(!b) return;
-    addDraft.cat = b.getAttribute("data-c");
-    paintAddChips();
-  });
-}
+/* 추가 카드 */
+if(addCatBtn) addCatBtn.addEventListener("click", function(ev){ ev.stopPropagation(); openAddPop("cat", addCatBtn); });
+if(addWhenBtn) addWhenBtn.addEventListener("click", function(ev){ ev.stopPropagation(); openAddPop("when", addWhenBtn); });
+if(addDlBtn) addDlBtn.addEventListener("click", function(ev){ ev.stopPropagation(); openAddPop("deadline", addDlBtn); });
+if(addNotesIn) addNotesIn.addEventListener("input", function(){
+  addNotesIn.style.height = "auto"; addNotesIn.style.height = Math.min(addNotesIn.scrollHeight, 200) + "px";
+});
 if(addGo) addGo.addEventListener("click", submitAdd);
 
 /* 설정 — GitHub */
