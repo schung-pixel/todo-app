@@ -1,9 +1,9 @@
 // 할 일 PWA 서비스 워커: 설치 가능 조건 충족 + 오프라인용 캐시(항상 네트워크 우선)
 // GitHub API(api.github.com) 요청은 캐시하지 않고 그대로 통과시킨다.
-var CACHE = "todo-app-v7";
-var SHELL = ["./", "index.html", "manifest.json?v=3", "icon.svg",
+var CACHE = "todo-app-v8";
+var SHELL = ["./", "index.html", "manifest.json?v=4", "icon.svg",
   "icon-192.png", "icon-512.png", "icon-maskable-512.png",
-  "icon.svg?v=3", "icon-192.png?v=3", "icon-512.png?v=3", "icon-maskable-512.png?v=3"];
+  "icon.svg?v=4", "icon-192.png?v=4", "icon-512.png?v=4", "icon-maskable-512.png?v=4"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(
