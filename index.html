@@ -740,6 +740,15 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
     box-shadow:0 0 0 2px var(--paper);font-variant-numeric:tabular-nums}
   .mv .ct:empty,.mv .ct[data-zero]{display:none}
 }
+
+/* 하단 탭: 선택 안 됨 = 회색 단색, 선택됨 = 원래 색 */
+@media (max-width:899px){
+  .mnav .mv:not(.on) svg{color:var(--muted-2)!important;opacity:1}
+  .mnav .mv:not(.on){color:var(--muted-2)}
+  .mnav .mv.on svg{opacity:1}
+  .mnav .mv.on{color:var(--ink);font-weight:700}
+  .mnav .mv svg{transition:color .15s}
+}
 </style>
 </head>
 <body>
