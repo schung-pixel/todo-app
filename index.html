@@ -2,7 +2,7 @@
 <html lang="ko" data-wide data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="description" content="GitHub 저장소(todo-data)와 동기화되는 할 일 관리 웹앱. 피클 미니앱과 같은 목록을 씁니다.">
@@ -609,6 +609,42 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
   .modal{border-radius:16px}
 }
 
+
+/* ── 자연어 입력바 ───────────────────────────────────── */
+.fab{display:none!important}
+.nlbar{position:fixed;left:10px;right:10px;bottom:calc(68px + env(safe-area-inset-bottom));z-index:40;max-width:560px;margin:0 auto}
+.nlbox{display:flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--hair-2);border-radius:24px;
+  padding:5px 5px 5px 16px;box-shadow:var(--card);transition:border-color .15s,box-shadow .15s}
+.nlbar.has .nlbox,.nl-focus .nlbox{border-color:var(--blue-line);box-shadow:0 0 0 3px var(--blue-soft),var(--card)}
+.nlbox input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--ink);font:inherit;font-size:16px;height:38px;padding:0}
+.nlbox input::placeholder{color:var(--muted-2)}
+.nlbox .go{width:38px;height:38px;border-radius:19px;background:var(--blue);color:#fff;display:grid;place-items:center;flex:none;border:0}
+.nlbox .go svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.nlbox .go:active{transform:scale(.93)}
+.nlprev{background:var(--paper);border:1px solid var(--hair-2);border-radius:16px;padding:12px 14px;margin-bottom:8px;box-shadow:var(--pop)}
+.nlt{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:8px;word-break:break-all}
+.nlchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.nlc{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:14px;font:inherit;font-size:12.5px;font-weight:600;
+  background:var(--blue-soft);color:var(--blue);border:1px solid var(--blue-line);white-space:nowrap;cursor:pointer}
+.nlc i{font-style:normal;font-weight:500;opacity:.75}
+.nlc em{font-style:normal;font-weight:500;font-size:11px;opacity:.6}
+.nlc.d{background:var(--flag-soft);color:var(--flag);border-color:rgba(229,72,77,.28)}
+.nlc.c{background:var(--side);color:var(--ink-2);border-color:var(--hair-2)}
+.nlc.dim{opacity:.6;cursor:default}
+.nlc.off{background:none;color:var(--muted);border:1px dashed var(--hair-2);text-decoration:line-through}
+.nlc.ai{background:none;color:var(--muted);border-color:var(--hair-2)}
+.nlhint{font-size:11.5px;color:var(--muted);margin-top:9px;line-height:1.5}
+.nlhint b{color:var(--ink-2)}
+.nlspin{display:inline-block;vertical-align:-1px;margin-right:6px;width:11px;height:11px;border-radius:50%;border:2px solid var(--blue-line);border-top-color:var(--blue);animation:nlspin .8s linear infinite}
+@keyframes nlspin{to{transform:rotate(360deg)}}
+.nl-focus .mnav .strip{display:none}
+.nl-focus .nlbar{bottom:calc(8px + var(--kb,0px))}
+@media (max-width:899px){ .nl-focus .toast{top:calc(10px + env(safe-area-inset-top));bottom:auto} }
+@media (min-width:900px){
+  .nlbar{left:calc(var(--side-w) + 20px);right:20px;bottom:24px;max-width:680px}
+  .nl-focus .nlbar{bottom:24px}
+  .toast{bottom:96px}
+}
 </style>
 </head>
 <body>
@@ -689,7 +725,7 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
       <div class="empty" id="empty">
         <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M8.4 12.3l2.6 2.6 4.9-5.2"/></svg></span>
         <p class="t1" id="emptyT1">남은 일이 없어요</p>
-        <p class="t2" id="emptyT2">오른쪽 아래 + 로 새 할 일을 넣어 보세요.</p>
+        <p class="t2" id="emptyT2">아래 입력창에 말하듯 적어 보세요.</p>
       </div>
 
       <p class="note" id="note">GitHub <b>schung-pixel/todo-data</b> 의 <code>todos.json</code> 과 웹앱(todo-app)이 같은 목록을 써요.</p>
@@ -700,6 +736,14 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
 <button class="fab" id="fab" type="button" aria-label="새 할 일">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>
 </button>
+
+<div class="nlbar" id="nlbar">
+  <div class="nlprev" id="nlprev" hidden></div>
+  <form class="nlbox" id="nlform" autocomplete="off">
+    <input id="nlin" type="text" enterkeyhint="send" maxlength="300" placeholder="말하듯 입력 (예: 내일 보고서 검토 #업무)" aria-label="자연어로 할 일 입력">
+    <button class="go" id="nlgo" type="submit" aria-label="새 할 일"></button>
+  </form>
+</div>
 
 <div class="pop" id="pop" hidden></div>
 
@@ -780,6 +824,17 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
   </div>
 
   <p class="snote" id="setMeta"></p>
+
+  <div class="srow" style="margin-top:6px">
+    <span class="k">AI 보조 해석</span>
+    <span class="v" id="aiState">꺼짐</span>
+  </div>
+  <input class="field-in" id="aiKey" type="password" placeholder="sk-ant-… (Anthropic API 키)" autocomplete="off" spellcheck="false" aria-label="Anthropic API 키">
+  <div class="frow" style="margin-top:8px">
+    <button class="btn" id="aiSave" type="button">키 저장</button>
+    <button class="btn danger" id="aiClear" type="button">키 삭제</button>
+  </div>
+  <p class="hint">규칙으로 풀지 못한 표현(예: 설날 전에, 다음 분기 초)이 있을 때만 Claude API로 해석해요. 키는 이 브라우저에만 저장되고 api.anthropic.com 외에는 보내지 않아요.</p>
 
   <div class="srow" style="margin-top:6px">
     <span class="k">데이터</span>
@@ -933,7 +988,7 @@ window.__STORE__ = (function(){
     return -1;
   }
   function uniqueId(arr, id){
-    var b = String(id).replace(/-\d+$/, ""), n = 1, out = b;
+    var b = String(id), n = 1, out = b;
     while(idx(arr, out) >= 0){ out = b + "-" + (n++); }
     return out;
   }
@@ -1179,6 +1234,215 @@ window.__STORE__ = (function(){
   };
 })();
 
+</script>
+<script>
+/* 자연어 할 일 해석기 — 규칙 기반(한국어)
+   parse(text, now, off) → { title, when, evening, deadline, category, tokens:[{key,type,label}], unresolved }
+   when: "YYYY-MM-DD" | "someday" | ""   deadline: "YYYY-MM-DD" | ""
+   off: 사용자가 칩을 눌러 해제한 토큰 key 목록(해당 표현은 제목에 그대로 남김) */
+window.NL = (function(){
+  "use strict";
+  var CATS = ["업무","금융","생활","세무","기타"];
+  var TAG_ALIAS = { "업무":"업무","일":"업무","회사":"업무","work":"업무",
+    "금융":"금융","돈":"금융","재테크":"금융","투자":"금융",
+    "생활":"생활","개인":"생활","집":"생활","가족":"생활",
+    "세무":"세무","세금":"세무","tax":"세무","기타":"기타" };
+  var KW = [
+    ["세무", /(세금|부가세|종소세|종합소득세|연말정산|원천징수|세무|홈택스|양도세|재산세|취득세|간이영수증)/],
+    ["금융", /(카드|이체|송금|대출|계좌|적금|예금|주식|증권|보험료|결제일|환전|펀드|ISA|연금저축|청약|입금|출금)/],
+    ["업무", /(회의|미팅|보고서|제안서|자료|메일|실사|심사|상장|계약|IR|발표|검토|리뷰|기술사업계획서|밸류에이션|딜|고객|팀장|부장|대표|거래소)/],
+    ["생활", /(장보기|병원|치과|청소|빨래|택배|운동|생일|선물|이사|세탁|미용실|헬스|약국|여행|예약)/]
+  ];
+  var WD = { "월":0,"화":1,"수":2,"목":3,"금":4,"토":5,"일":6 };
+  var WD_NAME = ["월","화","수","목","금","토","일"];
+  var NUMW = { "하루":1,"이틀":2,"사흘":3,"나흘":4,"닷새":5,"엿새":6,"이레":7,"일주일":7,"열흘":10,"보름":15 };
+
+  function pad2(n){ return n < 10 ? "0" + n : "" + n; }
+  function ymd(d){ return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+  function day0(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function add(d, n){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  function wd(d){ return (d.getDay() + 6) % 7; } /* 월=0 */
+  function monday(d){ return add(d, -wd(d)); }
+  function lastDay(y, m){ return new Date(y, m + 1, 0).getDate(); }
+  function mk(y, m, dd){ /* m: 0-based, 날짜 넘침 방지 */
+    var ld = lastDay(y, m);
+    return new Date(y, m, Math.min(dd, ld));
+  }
+  function label(d, t){
+    var diff = Math.round((d - t) / 86400000);
+    var base = (d.getMonth() + 1) + "/" + d.getDate() + " (" + WD_NAME[wd(d)] + ")";
+    if(diff === 0) return "오늘";
+    if(diff === 1) return "내일";
+    if(diff === 2) return "모레, " + base;
+    return base;
+  }
+
+  /* 경계: 문장 처음이거나 앞이 공백, 숫자, 문장부호 */
+  var B = "(?:^|(?<=[\\s,.(\\[~]))";
+  var PART = "(?:에는|에도|에|엔|부터|쯤|경)?";
+  var DLS = "\\s*(?:~\\s*)?(까지|전까지|전에|마감|이내|안에|내로|내에)";
+
+  /* 각 규칙: re 와 날짜 계산 함수. 순서가 우선순위 */
+  function rules(t){
+    var Y = t.getFullYear(), M = t.getMonth();
+    function nextMD(m, dd){ var d = mk(Y, m, dd); return d < t ? mk(Y + 1, m, dd) : d; }
+    function weekWord(w){
+      w = (w || "").replace(/\s+/g, "");
+      if(/^(다다음주)$/.test(w)) return 2;
+      if(/^(다음주|담주|차주|내주)$/.test(w)) return 1;
+      if(/^(이번주|금주|이주)$/.test(w)) return 0;
+      return null;
+    }
+    return [
+      { type:"date", re:/(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})/, f:function(m){ return mk(+m[1], +m[2] - 1, +m[3]); } },
+      { type:"date", re:/(\d{1,2})\s*월\s*(\d{1,2})\s*일/, f:function(m){ return nextMD(+m[1] - 1, +m[2]); } },
+      { type:"date", re:/(\d{1,2})[\/.](\d{1,2})(?![\d\/.%])/, ok:function(m){ return +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31; },
+        f:function(m){ return nextMD(+m[1] - 1, +m[2]); } },
+      { type:"date", re:/(다다음\s*주|다음\s*주|담주|차주|내주|이번\s*주|금주)?\s*([월화수목금토일])(?:요일|욜)/, f:function(m){
+          var k = weekWord(m[1]), idx = WD[m[2]];
+          if(k === null){ var d0 = add(t, (idx - wd(t) + 7) % 7); return d0; }
+          var d = add(monday(t), 7 * k + idx);
+          if(k === 0 && d < t) d = add(d, 7);
+          return d;
+        } },
+      { type:"date", re:/(다다음\s*주?|다음\s*주?|담주|이번\s*주?)?\s*주말/, f:function(m){
+          var w0 = (m[1] || "").replace(/\s+/g, "").replace(/주$/, "");
+          var k = w0 === "다다음" ? 2 : (w0 === "다음" || w0 === "담") ? 1 : 0;
+          var d = add(monday(t), 7 * k + 5);
+          if(d < t) d = k === 0 ? t : add(d, 7);
+          return d;
+        } },
+      { type:"date", re:/(다다음\s*주|다음\s*주|담주|차주|내주)(?!\s*[월화수목금토일](?:요일|욜))/, f:function(m){
+          return add(monday(t), 7 * weekWord(m[1]));
+        } },
+      { type:"date", re:/(이번\s*주|금주)(?!\s*[월화수목금토일](?:요일|욜)|\s*주말)/, f:function(){
+          var fri = add(monday(t), 4); return fri < t ? add(monday(t), 6) : fri;
+        } },
+      { type:"date", re:/(이번\s*달|이달|다음\s*달|담달|다음달)\s*(말|초|중순|안)/, f:function(m){
+          var nx = /다음|담/.test(m[1]) ? 1 : 0, mm = M + nx, y = Y + Math.floor(mm / 12); mm = mm % 12;
+          if(m[2] === "초") return nx ? mk(y, mm, 1) : (t.getDate() <= 5 ? t : mk(y, mm, 5));
+          if(m[2] === "중순") return mk(y, mm, 15);
+          return mk(y, mm, lastDay(y, mm));
+        } },
+      { type:"date", re:/(월말|말일|월초|연말|연초)/, f:function(m){
+          if(m[1] === "월초") return mk(Y, M + 1, 1);
+          if(m[1] === "연말") return new Date(Y, 11, 31);
+          if(m[1] === "연초") return new Date(Y + 1, 0, 2);
+          return mk(Y, M, lastDay(Y, M));
+        } },
+      { type:"date", re:/(\d+|한|두|세)\s*(일|주|주일|개월|달)\s*(?:뒤|후|있다가|이후)/, f:function(m){
+          var n = { "한":1,"두":2,"세":3 }[m[1]] || +m[1];
+          if(m[2] === "일") return add(t, n);
+          if(m[2] === "주" || m[2] === "주일") return add(t, 7 * n);
+          return mk(Y, M + n, t.getDate());
+        } },
+      { type:"date", re:/(하루|이틀|사흘|나흘|닷새|엿새|이레|일주일|열흘|보름)\s*(?:뒤|후|있다가|이후)/, f:function(m){ return add(t, NUMW[m[1]]); } },
+      { type:"eve", re:/(오늘\s*(?:저녁|밤)|(?:저녁|밤)에|퇴근\s*(?:후|하고))/, f:function(){ return t; } },
+      { type:"date", re:/(오늘|금일|내일모레|낼모레|내일|낼|모레|글피)/, f:function(m){
+          return add(t, { "오늘":0,"금일":0,"내일모레":2,"낼모레":2,"내일":1,"낼":1,"모레":2,"글피":3 }[m[1]]);
+        } },
+      { type:"date", re:/(\d{1,2})\s*일(?!\s*(?:뒤|후|간|동안|째|치|분|씩|마다|이상|이내))/, ok:function(m){ return +m[1] >= 1 && +m[1] <= 31; },
+        f:function(m){ var dd = +m[1]; var d = mk(Y, M, dd); return d < t ? mk(Y, M + 1, dd) : d; } },
+      { type:"some", re:/(언젠가|나중에|언제든)/, f:function(){ return null; } }
+    ];
+  }
+
+  function parse(text, now, off){
+    text = String(text || "");
+    off = off || [];
+    var t = day0(now || new Date());
+    var spans = [], tokens = [];
+    var res = { when:"", evening:false, deadline:"", category:"", tagCat:false };
+    function free(a, b){ for(var i = 0; i < spans.length; i++){ if(a < spans[i][1] && b > spans[i][0]) return false; } return true; }
+
+    /* 마감 접두어: "마감 12/20" */
+    var R = rules(t);
+    for(var r = 0; r < R.length; r++){
+      var rule = R[r];
+      var re = new RegExp(B + "(?:(마감|기한)\\s*:?\\s*)?" + rule.re.source + PART + "(?:" + DLS + ")?", "g");
+      var m;
+      while((m = re.exec(text))){
+        if(m[0] === ""){ re.lastIndex++; continue; }
+        var st0 = m.index, en = m.index + m[0].length;
+        /* 끝은 공백, 문장 끝, 문장부호여야 한다(낱말 중간 매칭 방지) */
+        var nx = text.charAt(en);
+        if(nx && !/[\s,.)\]!?~]/.test(nx)) continue;
+        var sub = m.slice(2, m.length - 1); /* 규칙 자체 그룹 */
+        var inner = [m[0]].concat(sub);
+        if(rule.ok && !rule.ok(inner)) continue;
+        if(!free(st0, en)) continue;
+        var isDL = !!(m[1] || m[m.length - 1]);
+        var raw = m[0].trim();
+        var key = rule.type + ":" + raw;
+        if(off.indexOf(key) >= 0) continue;
+        if(rule.type === "some"){
+          if(res.when) continue;
+          res.when = "someday"; spans.push([st0, en]);
+          tokens.push({ key:key, type:"when", label:"언젠가" });
+          continue;
+        }
+        var d = rule.f(inner);
+        if(!d || isNaN(d)) continue;
+        if(rule.type === "eve"){
+          if(!res.when) res.when = ymd(d);
+          res.evening = true; spans.push([st0, en]);
+          tokens.push({ key:key, type:"eve", label:"저녁" });
+          continue;
+        }
+        if(isDL){
+          if(res.deadline) continue;
+          res.deadline = ymd(d); spans.push([st0, en]);
+          tokens.push({ key:key, type:"deadline", label:label(d, t) });
+        } else {
+          if(res.when && res.when !== "someday" && !res.evening) continue;
+          if(res.evening && res.when && res.when !== ymd(t)) continue;
+          if(res.when === "someday") continue;
+          res.when = ymd(d); spans.push([st0, en]);
+          tokens.push({ key:key, type:"when", label:label(d, t) });
+        }
+      }
+    }
+
+    /* #분류 태그 */
+    var tagRe = /(^|\s)#([^\s#]+)/g, tm;
+    while((tm = tagRe.exec(text))){
+      var nm = tm[2], cat = TAG_ALIAS[nm] || TAG_ALIAS[nm.toLowerCase()];
+      var a = tm.index + tm[1].length, b2 = a + tm[0].length - tm[1].length;
+      var tk = "cat:#" + nm;
+      if(!cat || off.indexOf(tk) >= 0 || res.category) continue;
+      res.category = cat; res.tagCat = true; spans.push([a, b2]);
+      tokens.push({ key:tk, type:"cat", label:cat });
+    }
+
+    /* 제목: 해석한 부분을 걷어낸 나머지 */
+    spans.sort(function(x, y){ return x[0] - y[0]; });
+    var out = "", pos = 0;
+    for(var s = 0; s < spans.length; s++){ out += text.slice(pos, spans[s][0]) + " "; pos = spans[s][1]; }
+    out += text.slice(pos);
+    var title = out.replace(/\s+/g, " ").replace(/^[\s,.~\-·:]+|[\s,~\-·:]+$/g, "").trim();
+    if(!title) title = text.replace(/\s+/g, " ").trim();
+
+    /* 태그가 없으면 낱말로 분류 추정 */
+    if(!res.category){
+      for(var k = 0; k < KW.length; k++){
+        var km = title.match(KW[k][1]);
+        if(km && off.indexOf("cat:~" + KW[k][0]) < 0){
+          res.category = KW[k][0];
+          tokens.push({ key:"cat:~" + KW[k][0], type:"cat", label:KW[k][0], guess:true });
+          break;
+        }
+      }
+    }
+
+    /* 규칙으로 풀지 못한 시간 표현이 남았는지 → API 보조 대상 */
+    var unresolved = /(말일|월말|월초|중순|보름|다다음|평일|이내|안에|내로|뒤에|후에|크리스마스|성탄절|설날|추석|새해|요일|다음\s*달|이번\s*달|담달|주\s*후|주\s*뒤|개월|분기|상반기|하반기)/.test(title);
+
+    return { title:title, when:res.when, evening:res.evening, deadline:res.deadline,
+      category:res.category || "", tokens:tokens, unresolved:unresolved };
+  }
+
+  return { parse:parse, CATS:CATS };
+})();
 </script>
 <script>
 /* ─────────────────────────────────────────────────────────────
@@ -1697,7 +1961,7 @@ function render(){
   emptyEl.classList.toggle("on", empty);
   board.style.display = empty ? "none" : "";
   if(empty){
-    var t1 = "남은 일이 없어요", t2 = "오른쪽 아래 + 로 새 할 일을 넣어 보세요.";
+    var t1 = "남은 일이 없어요", t2 = "아래 입력창에 말하듯 적어 보세요.";
     if(searchMode){ t1 = "찾는 게 없어요"; t2 = "‘" + q + "’ 와 맞는 제목·메모·태그가 없어요."; }
     else if(v === "today"){ t1 = "오늘 할 일이 없어요"; t2 = "여유가 생겼네요. + 로 새 일을 잡아도 좋아요."; }
     else if(v === "upcoming"){ t1 = "예정된 일이 없어요"; t2 = "날짜가 잡힌 일이 생기면 여기 모여요."; }
@@ -2343,6 +2607,242 @@ function connect(token){
     }
   }, function(){ toast("연결하지 못했어요"); });
 }
+
+/* ── 자연어 입력바 ────────────────────────────────────
+   규칙 기반 해석(window.NL)이 기본이고, 풀지 못한 표현이 남으면
+   설정에 Anthropic API 키가 있을 때만 Claude API로 보조 해석한다. */
+var K_AI = P + "aikey";
+var AI_MODEL = "claude-haiku-5-5";
+var nlbar = $("nlbar"), nlin = $("nlin"), nlprev = $("nlprev"), nlgo = $("nlgo"), nlform = $("nlform");
+var nlOff = [], nlOffLabel = {}, nlAi = { text: "", res: null, busy: false, err: "" }, nlAiTimer = null, nlSending = false;
+var NL_ICON_PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>';
+var NL_ICON_SEND = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9"/></svg>';
+
+function aiKey(){ var v = lsGet(K_AI); return v && v.trim() ? v.trim() : ""; }
+
+function nlCalendarHint(t){
+  var out = [], wdn = ["일","월","화","수","목","금","토"];
+  for(var i = 0; i < 21; i++){ var d = addDays(t, i); out.push(ymd(d) + "(" + wdn[d.getDay()] + ")"); }
+  return out.join(", ");
+}
+function aiParse(text){
+  var key = aiKey();
+  if(!key) return Promise.resolve(null);
+  var t = today();
+  var sys = "오늘은 " + ymd(t) + "입니다. 참고 달력: " + nlCalendarHint(t) + ".\n"
+    + "사용자가 한국어로 적은 할 일 한 문장에서 아래 항목을 뽑아 JSON 객체 하나만 출력하세요. 설명은 쓰지 마세요.\n"
+    + '{"title": 날짜, 마감, 분류 표현을 뺀 할 일 제목, "when": 그 일을 할 날짜 "YYYY-MM-DD" 또는 "someday" 또는 "", '
+    + '"deadline": 마감일 "YYYY-MM-DD" 또는 "", "evening": true 또는 false, "category": "업무", "금융", "생활", "세무", "기타" 중 하나}\n'
+    + "규칙: '까지', '전에', '전까지', '마감', '이내', '안에'가 붙은 날짜는 deadline 입니다. 오후 3시 같은 시각은 제목에 남깁니다. 날짜가 없으면 빈 문자열입니다. 명절, 기념일은 해당 연도의 실제 날짜로 계산하세요.";
+  var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var to = setTimeout(function(){ if(ctl) ctl.abort(); }, 8000);
+  return fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    signal: ctl ? ctl.signal : undefined,
+    headers: {
+      "x-api-key": key,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true",
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({ model: AI_MODEL, max_tokens: 300, system: sys, messages: [{ role: "user", content: text }] })
+  }).then(function(r){
+    clearTimeout(to);
+    if(!r.ok) throw new Error(r.status === 401 ? "API 키가 유효하지 않아요" : ("AI 해석 실패(" + r.status + ")"));
+    return r.json();
+  }).then(function(j){
+    var txt = (j.content || []).map(function(c){ return c.text || ""; }).join("");
+    var m = txt.match(/\{[\s\S]*\}/);
+    if(!m) throw new Error("AI 응답을 읽지 못했어요");
+    var o = JSON.parse(m[0]);
+    var isD = function(v){ return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !!parseYmd(v); };
+    return {
+      title: typeof o.title === "string" && o.title.trim() ? o.title.trim().slice(0, 200) : "",
+      when: o.when === "someday" ? "someday" : (isD(o.when) ? o.when : ""),
+      deadline: isD(o.deadline) ? o.deadline : "",
+      evening: !!o.evening,
+      category: CATS.indexOf(o.category) >= 0 ? o.category : ""
+    };
+  }, function(e){ clearTimeout(to); throw e; });
+}
+
+function nlLabel(v){
+  if(!v || v === "someday") return v === "someday" ? "언젠가" : "";
+  var d = parseYmd(v); if(!d) return "";
+  var n = diffDays(d, today());
+  if(n === 0) return "오늘";
+  if(n === 1) return "내일";
+  return mdShort(d) + " (" + "일월화수목금토".charAt(d.getDay()) + ")";
+}
+
+/* 현재 입력 해석 결과(규칙 + AI 보조 병합) */
+function nlResult(){
+  var text = nlin.value;
+  var r = window.NL ? window.NL.parse(text, new Date(), nlOff) : { title: text.trim(), when: "", evening: false, deadline: "", category: "", tokens: [], unresolved: false };
+  r.ai = false;
+  if(nlAi.res && nlAi.text === text){
+    var a = nlAi.res;
+    r = { title: a.title || r.title, when: a.when, evening: a.evening, deadline: a.deadline,
+      category: a.category || r.category, tokens: [], unresolved: false, ai: true };
+  }
+  return r;
+}
+function nlFields(r){
+  var when = r.when;
+  if(!when && state.view === "today") when = ymd(today());
+  return {
+    title: (r.title || "").replace(/\s+/g, " ").trim().slice(0, 200),
+    notes: "", checklist: [],
+    when: when, evening: !!r.evening && when === ymd(today()),
+    deadline: r.deadline || "", due: r.deadline || "",
+    category: r.category || "기타"
+  };
+}
+
+function nlPaint(){
+  var text = nlin.value;
+  var has = !!text.trim();
+  nlgo.innerHTML = has ? NL_ICON_SEND : NL_ICON_PLUS;
+  nlgo.setAttribute("aria-label", has ? "추가" : "새 할 일 (자세히)");
+  nlbar.classList.toggle("has", has);
+  if(!has){ nlprev.hidden = true; nlprev.innerHTML = ""; return; }
+  var r = nlResult();
+  var f = nlFields(r);
+  var chips = "";
+  if(r.ai){
+    if(f.when) chips += '<span class="nlc w"><i>언제</i>' + esc(nlLabel(f.when)) + (f.evening ? " 저녁" : "") + "</span>";
+    if(f.deadline) chips += '<span class="nlc d"><i>마감</i>' + esc(nlLabel(f.deadline)) + "</span>";
+    chips += '<span class="nlc c"><i>분류</i>' + esc(f.category) + "</span>";
+    chips += '<button class="nlc ai" type="button" data-nl="ai-off">AI 해석 끄기</button>';
+  } else {
+    for(var i = 0; i < r.tokens.length; i++){
+      var tk = r.tokens[i], cls = tk.type === "deadline" ? "d" : (tk.type === "cat" ? "c" : "w");
+      var k = tk.type === "deadline" ? "마감" : (tk.type === "cat" ? "분류" : (tk.type === "eve" ? "" : "언제"));
+      nlOffLabel[tk.key] = tk.label;
+      chips += '<button class="nlc ' + cls + '" type="button" data-nl="off" data-key="' + esc(tk.key) + '" title="누르면 해제">'
+        + (k ? "<i>" + k + "</i>" : "") + esc(tk.label) + (tk.guess ? "<em>추정</em>" : "") + "</button>";
+    }
+    if(!r.when && f.when) chips += '<span class="nlc w dim"><i>언제</i>오늘 (현재 보기)</span>';
+    if(!r.category) chips += '<span class="nlc c dim"><i>분류</i>기타</span>';
+    for(var j = 0; j < nlOff.length; j++){
+      chips += '<button class="nlc off" type="button" data-nl="on" data-key="' + esc(nlOff[j]) + '" title="다시 적용">' + esc(nlOffLabel[nlOff[j]] || nlOff[j]) + "</button>";
+    }
+  }
+  var hint;
+  if(nlAi.busy && nlAi.text === text) hint = '<span class="nlspin"></span>AI로 해석하는 중';
+  else if(r.ai) hint = "<b>AI 보조 해석</b>, Enter로 추가";
+  else if(nlAi.err && nlAi.text === text) hint = esc(nlAi.err) + ", 규칙 해석으로 추가";
+  else if(r.unresolved && aiKey()) hint = "풀지 못한 표현이 있어 AI 해석을 기다려요";
+  else if(r.unresolved) hint = "날짜 표현 일부를 풀지 못했어요. 칩을 확인하거나 설정에서 AI 보조를 켜세요";
+  else hint = "<b>Enter</b>로 추가, 칩을 누르면 해제";
+  nlprev.innerHTML = '<div class="nlt">' + esc(f.title || "제목 없음") + "</div>"
+    + '<div class="nlchips">' + chips + "</div>"
+    + '<div class="nlhint">' + hint + "</div>";
+  nlprev.hidden = false;
+}
+
+function nlMaybeAi(force){
+  if(nlAiTimer){ clearTimeout(nlAiTimer); nlAiTimer = null; }
+  var text = nlin.value;
+  if(!text.trim() || !aiKey()) return null;
+  if(nlAi.text === text && (nlAi.res || nlAi.busy || nlAi.err)) return nlAi.p || null;
+  if(!force){
+    var r = window.NL ? window.NL.parse(text, new Date(), nlOff) : null;
+    if(!r || !r.unresolved) return null;
+  }
+  nlAi = { text: text, res: null, busy: true, err: "" };
+  var job = aiParse(text).then(function(res){
+    if(nlAi.text !== text) return;
+    nlAi.busy = false; nlAi.res = res;
+    nlPaint();
+  }, function(e){
+    if(nlAi.text !== text) return;
+    nlAi.busy = false; nlAi.err = (e && e.name === "AbortError") ? "AI 응답이 늦어요" : ((e && e.message) || "AI 해석 실패");
+    nlPaint();
+  });
+  nlAi.p = job;
+  nlPaint();
+  return job;
+}
+
+function nlSubmit(){
+  if(nlSending) return;
+  var text = nlin.value;
+  if(!text.trim()){ openingAdd(); return; }
+  var r0 = window.NL ? window.NL.parse(text, new Date(), nlOff) : null;
+  var wait = (r0 && r0.unresolved) ? nlMaybeAi(false) : (nlAi.text === text && nlAi.busy ? nlAi.p : null);
+  nlSending = true;
+  Promise.resolve(wait).then(function(){
+    var f = nlFields(nlResult());
+    if(!f.title){ nlSending = false; return; }
+    return S.create(f).then(function(res){
+      nlSending = false;
+      if(!(res && res.ok)){ toast((res && res.error) || "추가하지 못했어요"); return; }
+      if(res.items) state.items = res.items.map(norm);
+      var it = res.items && res.items.length ? norm(res.items[res.items.length - 1]) : null;
+      nlin.value = ""; nlOff = []; nlOffLabel = {}; nlAi = { text: "", res: null, busy: false, err: "" };
+      nlPaint();
+      if(state.view === "logbook") setView("inbox");
+      state.q = ""; if(qWide) qWide.value = ""; if(qBar) qBar.value = "";
+      render();
+      var where = !it ? "" : (inToday(it) ? "오늘" : (inUpcoming(it) ? "예정" : (it.when === "someday" ? "언제든" : "수집함")));
+      var nm = it ? (it.title.length > 12 ? it.title.slice(0, 12) + "…" : it.title) : "할 일";
+      toast(nm + " → " + (where || "수집함") + "에 넣었어요");
+    });
+  }).catch(function(){ nlSending = false; toast("추가하지 못했어요"); });
+}
+
+if(nlin && nlform){
+  nlin.addEventListener("input", function(){
+    if(!nlin.value.trim()){ nlOff = []; nlOffLabel = {}; }
+    if(nlAi.text !== nlin.value && !nlAi.busy) nlAi = { text: "", res: null, busy: false, err: "" };
+    nlPaint();
+    if(nlAiTimer) clearTimeout(nlAiTimer);
+    nlAiTimer = setTimeout(function(){ nlMaybeAi(false); }, 900);
+  });
+  nlform.addEventListener("submit", function(ev){ ev.preventDefault(); nlSubmit(); });
+  nlin.addEventListener("keydown", function(ev){
+    if(ev.key === "Escape"){ nlin.value = ""; nlOff = []; nlPaint(); nlin.blur(); }
+  });
+  /* 칩 누름: 입력 포커스 유지 */
+  nlprev.addEventListener("mousedown", function(ev){ ev.preventDefault(); });
+  nlprev.addEventListener("click", function(ev){
+    var b = ev.target.closest ? ev.target.closest("[data-nl]") : null;
+    if(!b) return;
+    var act = b.getAttribute("data-nl"), key = b.getAttribute("data-key");
+    if(act === "off" && key && nlOff.indexOf(key) < 0) nlOff.push(key);
+    else if(act === "on" && key) nlOff = nlOff.filter(function(x){ return x !== key; });
+    else if(act === "ai-off"){ nlAi = { text: nlin.value, res: null, busy: false, err: "AI 해석을 껐어요" }; }
+    nlPaint();
+  });
+  nlin.addEventListener("focus", function(){ document.body.classList.add("nl-focus"); nlKb(); });
+  nlin.addEventListener("blur", function(){ setTimeout(function(){ if(document.activeElement !== nlin) document.body.classList.remove("nl-focus"); }, 120); });
+  nlPaint();
+}
+/* 키보드가 올라올 때 입력바를 키보드 위에 붙인다(iOS 는 visualViewport 로 보정) */
+function nlKb(){
+  var vv = window.visualViewport; if(!vv) return;
+  var kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+  document.documentElement.style.setProperty("--kb", kb + "px");
+}
+if(window.visualViewport){
+  window.visualViewport.addEventListener("resize", nlKb);
+  window.visualViewport.addEventListener("scroll", nlKb);
+}
+
+/* 설정: AI 보조 키 */
+var aiKeyIn = $("aiKey"), aiSave = $("aiSave"), aiClear = $("aiClear"), aiState = $("aiState");
+function paintAi(){ if(aiState) aiState.textContent = aiKey() ? "켜짐" : "꺼짐"; if(aiClear) aiClear.hidden = !aiKey(); }
+if(aiSave) aiSave.addEventListener("click", function(){
+  var v = (aiKeyIn && aiKeyIn.value || "").trim();
+  if(!v){ toast("API 키를 입력해 주세요"); return; }
+  lsSet(K_AI, v); if(aiKeyIn) aiKeyIn.value = ""; paintAi(); toast("AI 보조 해석을 켰어요");
+});
+if(aiClear) aiClear.addEventListener("click", function(){
+  try{ localStorage.removeItem(K_AI); }catch(e){}
+  paintAi(); toast("AI 보조 해석을 껐어요");
+});
+paintAi();
 
 /* ── 데이터 ───────────────────────────────────────────── */
 function applyItems(items){
