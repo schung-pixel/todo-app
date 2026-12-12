@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#F7F8FA">
+<meta name="theme-color" content="#FFFFFF">
 <meta name="description" content="GitHub 저장소(todo-data)와 동기화되는 할 일 관리 웹앱. 피클 미니앱과 같은 목록을 씁니다.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -476,6 +476,135 @@ h1 .star{display:inline-block;vertical-align:-2px;width:20px;height:20px;margin-
 }
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation:none!important}}
 
+
+/* ── Things 3 iPhone 디자인 오버라이드 (2026-12-12) ─────────
+   흰 바탕, 큰 볼드 제목 + 컬러 목록 아이콘, 구분선 없는 행,
+   얇은 원형 체크박스, 하단 툴바 + 파란 Magic Plus. */
+:root[data-theme="light"]{
+  --bg:#FFFFFF; --paper:#FFFFFF; --side:#F7F7F8; --side-2:#ECECF0;
+  --ink:#1C1C1E; --ink-2:#3A3A3C; --muted:#8E8E93; --muted-2:#AEAEB2;
+  --hair:#E9E9EC; --hair-2:#D8D8DE;
+  --blue:#2E7CF6; --blue-2:#1B6BE0; --blue-soft:#EAF2FE; --blue-line:#C7DFFC;
+  --hover:#F5F5F7; --sel:#EEF4FE;
+  --card:0 10px 34px rgba(28,28,30,.13),0 2px 6px rgba(28,28,30,.06);
+  --fab:0 8px 22px rgba(46,124,246,.42);
+}
+:root[data-theme="dark"]{
+  --bg:#161618; --paper:#1E1E20; --side:#141416; --side-2:#26262A;
+  --ink:#F2F2F7; --ink-2:#D1D1D6; --muted:#98989F; --muted-2:#636366;
+  --hair:rgba(255,255,255,.07); --hair-2:rgba(255,255,255,.16);
+  --hover:rgba(255,255,255,.05);
+}
+body{font-size:16px;letter-spacing:-.01em;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Pretendard,"Apple SD Gothic Neo","Segoe UI","Malgun Gothic",sans-serif;
+  padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+
+/* 목록별 컬러 */
+.nv[data-view="inbox"] svg,.mv[data-view="inbox"] svg,.vico-inbox{color:#2E7CF6}
+.nv[data-view="today"] svg,.mv[data-view="today"] svg,.vico-today{color:#F5B800}
+.nv[data-view="upcoming"] svg,.mv[data-view="upcoming"] svg,.vico-upcoming{color:#F5484D}
+.nv[data-view="anytime"] svg,.mv[data-view="anytime"] svg,.vico-anytime{color:#12A594}
+.nv[data-view="logbook"] svg,.mv[data-view="logbook"] svg,.vico-logbook{color:#30A46C}
+.mv[data-view="today"] svg{fill:currentColor;stroke:none}
+
+/* 모바일 상단 바: 워드마크 + 찾기/설정 */
+.mnav{border-bottom:0;padding:calc(8px + env(safe-area-inset-top)) 12px 2px}
+.mbrand{display:flex;align-items:center;gap:8px;margin-right:auto;
+  font-size:16px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+.mbrand .logo{width:26px;height:26px;border-radius:7px;padding:2.5px;display:grid;place-items:center;
+  background:linear-gradient(180deg,#5C9DFF,#2778ED);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),0 1px 2px rgba(12,47,101,.22)}
+.mbrand .logo-in{width:100%;height:100%;border-radius:4.5px;display:grid;place-items:center;
+  background:linear-gradient(180deg,#fff,#EFF3F8);box-shadow:0 1px 1.5px rgba(12,47,101,.28)}
+.mbrand .logo svg{width:12px;height:12px;fill:none;stroke:#4A4E57;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
+.ib{width:34px;height:34px;border-radius:50%;color:var(--muted)}
+.ib:active,.ib.on{background:var(--hover);color:var(--ink)}
+
+/* 하단 툴바 (Things iPhone) */
+.mnav .strip{
+  position:fixed;left:0;right:0;bottom:0;z-index:25;
+  display:flex;overflow:visible;
+  padding:7px 10px calc(7px + env(safe-area-inset-bottom));
+  background:color-mix(in srgb,var(--paper) 88%,transparent);
+  backdrop-filter:saturate(1.5) blur(16px);
+  border-top:1px solid var(--hair);
+}
+.mv{flex:1;flex-direction:column;gap:2px;height:auto;padding:3px 0 1px;border-radius:10px;
+  font-size:10.5px;font-weight:600;color:var(--muted-2);position:relative}
+.mv svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;opacity:.45;transition:opacity .15s}
+.mv[data-view="today"] svg{stroke:none}
+.mv.on{background:none;color:var(--ink)}
+.mv.on svg{opacity:1}
+.mv:active{background:var(--hover)}
+.mv .ct{display:block;position:absolute;top:0;right:calc(50% - 21px);
+  min-width:16px;height:16px;padding:0 4px;border-radius:999px;
+  background:var(--side-2);color:var(--muted);font-size:10px;font-weight:700;line-height:16px;text-align:center}
+.mv.on .ct{background:var(--blue-soft);color:var(--blue)}
+
+/* 제목 */
+.vhead{padding:20px 20px 4px}
+h1{font-size:31px;font-weight:800;letter-spacing:-.035em;display:flex;align-items:center;gap:9px}
+.vico{display:inline-grid;place-items:center;flex:none}
+.vico svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.vico-today svg{fill:currentColor;stroke:none}
+h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
+.vsub{margin:5px 0 0 1px;font-size:13px;color:var(--muted)}
+
+/* 목록 행: 구분선 없이 여백으로 */
+.board{padding:6px 8px 10px}
+.hd{padding:24px 12px 7px;border-bottom:0;align-items:center}
+.hd .hn{font-size:15px;font-weight:700;color:var(--blue);letter-spacing:-.02em}
+.hd::after{content:"";flex:1;height:1px;background:var(--hair);order:2}
+.hd .hc{order:3;font-size:12px;color:var(--muted-2)}
+.hd.solo{padding-top:10px}
+.row{padding:9px 12px;border-bottom:0;border-radius:12px;gap:12px}
+.row:hover{background:var(--hover)}
+.row.open{background:var(--paper);margin:6px 2px;padding:14px 14px 12px;border-radius:16px;box-shadow:var(--card)}
+.cb{width:21px;height:21px;border:1.5px solid var(--hair-2);margin-top:2px}
+.cb:hover{border-color:var(--blue);background:transparent}
+.row.done .cb{background:var(--blue);border-color:var(--blue)}
+.rt{font-size:16.5px;font-weight:450;letter-spacing:-.018em}
+.tin{font-size:16.5px;font-weight:600}
+.rtail .mi{font-size:12px;color:var(--muted)}
+.notes{font-size:14px}
+.cli input{font-size:14.5px}
+.etool{height:30px;background:var(--hover);border-radius:999px}
+.empty{padding:70px 24px}
+.empty .ic{background:var(--hover)}
+
+/* Magic Plus */
+.fab{right:18px;bottom:calc(82px + env(safe-area-inset-bottom));width:56px;height:56px;
+  background:linear-gradient(180deg,#4A93FA,#2470E8);color:#fff}
+.fab svg{width:26px;height:26px;stroke-width:2.1}
+.toast{bottom:calc(152px + env(safe-area-inset-bottom))}
+
+/* 시트/팝오버 */
+.modal{border-radius:22px 22px 0 0;padding-top:18px}
+.modal h2{font-size:17px}
+.qadd-input{font-size:18px}
+.pop{border-radius:16px}
+.ch{height:30px}
+.btn{height:36px;border-radius:10px}
+.find{border-radius:10px;background:var(--hover)}
+
+/* 넓은 화면: Things Mac 사이드바 */
+@media (min-width:900px){
+  body{padding-bottom:40px}
+  .mnav .strip{position:static}
+  .sheet{margin:0 auto;max-width:760px;border:0;border-radius:0;box-shadow:none;min-height:100vh}
+  :root[data-theme="dark"] .sheet{box-shadow:none}
+  .vhead{padding:34px 30px 6px}
+  h1{font-size:32px}
+  .board{padding:6px 18px 12px}
+  .fab{right:calc(50% - 380px + 22px);bottom:calc(28px + env(safe-area-inset-bottom))}
+  .toast{bottom:32px}
+  .nv{height:34px;font-size:14px;border-radius:7px}
+  .nv svg{width:17px;height:17px;stroke:currentColor}
+  .nv.on{background:var(--side-2);color:var(--ink);box-shadow:none}
+  .nv.on .ct{color:var(--muted)}
+  .side{background:var(--side)}
+  .modal{border-radius:16px}
+}
+
 </style>
 </head>
 <body>
@@ -488,7 +617,7 @@ h1 .star{display:inline-block;vertical-align:-2px;width:20px;height:20px;margin-
     <nav class="nav" id="nav" aria-label="보기">
       <button class="nv" type="button" data-view="inbox">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11.5 4.6 5.3A2 2 0 0 1 6.5 3.8h7a2 2 0 0 1 2 1.5l1.5 6.2v3.3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 11.5h3.4l1 2.2h5.2l1-2.2H17"/></svg>
-        <span>받은편지함</span><span class="ct">0</span>
+        <span>수집함</span><span class="ct">0</span>
       </button>
       <button class="nv" type="button" data-view="today">
         <svg class="st" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l2.2 4.9 5.3.5-4 3.6 1.2 5.2L10 13.4 5.3 16.2l1.2-5.2-4-3.6 5.3-.5z"/></svg>
@@ -499,7 +628,7 @@ h1 .star{display:inline-block;vertical-align:-2px;width:20px;height:20px;margin-
         <span>예정</span><span class="ct">0</span>
       </button>
       <button class="nv" type="button" data-view="anytime">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6.2V10l2.6 1.7"/></svg>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8 17 6.4 10 10 3 6.4z"/><path d="M3.4 10.2 10 13.6l6.6-3.4M3.4 13.8 10 17.2l6.6-3.4"/></svg>
         <span>언제든</span><span class="ct">0</span>
       </button>
       <button class="nv" type="button" data-view="logbook">
@@ -518,13 +647,13 @@ h1 .star{display:inline-block;vertical-align:-2px;width:20px;height:20px;margin-
 
   <main class="main">
     <div class="mnav" id="mnav">
-      <div class="mnav-row">
+      <div class="mnav-row"><span class="mbrand"><span class="logo"><span class="logo-in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.4 10.6 8 14.2 15.6 6.4"/></svg></span></span>할 일</span>
         <div class="strip" id="mstrip" role="tablist" aria-label="보기">
-          <button class="mv" type="button" data-view="inbox" role="tab">받은편지함<span class="ct">0</span></button>
-          <button class="mv" type="button" data-view="today" role="tab">오늘<span class="ct">0</span></button>
-          <button class="mv" type="button" data-view="upcoming" role="tab">예정<span class="ct">0</span></button>
-          <button class="mv" type="button" data-view="anytime" role="tab">언제든<span class="ct">0</span></button>
-          <button class="mv" type="button" data-view="logbook" role="tab">완료<span class="ct">0</span></button>
+          <button class="mv" type="button" data-view="inbox" role="tab"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11.5 4.6 5.3A2 2 0 0 1 6.5 3.8h7a2 2 0 0 1 2 1.5l1.5 6.2v3.3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 11.5h3.4l1 2.2h5.2l1-2.2H17"/></svg><span class="mlab">수집함</span><span class="ct">0</span></button>
+          <button class="mv" type="button" data-view="today" role="tab"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l2.2 4.9 5.3.5-4 3.6 1.2 5.2L10 13.4 5.3 16.2l1.2-5.2-4-3.6 5.3-.5z"/></svg><span class="mlab">오늘</span><span class="ct">0</span></button>
+          <button class="mv" type="button" data-view="upcoming" role="tab"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2.4"/><path d="M3 8h14M7 2.6v2.6M13 2.6v2.6M7.6 12.4l1.8 1.8 3.2-3.4"/></svg><span class="mlab">예정</span><span class="ct">0</span></button>
+          <button class="mv" type="button" data-view="anytime" role="tab"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8 17 6.4 10 10 3 6.4z"/><path d="M3.4 10.2 10 13.6l6.6-3.4M3.4 13.8 10 17.2l6.6-3.4"/></svg><span class="mlab">언제든</span><span class="ct">0</span></button>
+          <button class="mv" type="button" data-view="logbook" role="tab"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5.2A1.6 1.6 0 0 1 5.6 3.6h10A1.6 1.6 0 0 1 17 5.2v11.2a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 16.4z"/><path d="M7 3.6v14.4M10 8.4h4M10 11.6h2.8"/></svg><span class="mlab">완료</span><span class="ct">0</span></button>
         </div>
         <button class="ib" id="findBtn" type="button" aria-label="검색"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.9" cy="8.9" r="5.1"/><path d="M12.8 12.8 17 17"/></svg></button>
         <button class="ib" id="msetBtn" type="button" aria-label="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.1 14.9a1.6 1.6 0 0 0 .32 1.77l.06.06a1.94 1.94 0 1 1-2.75 2.75l-.06-.06a1.6 1.6 0 0 0-1.77-.32 1.6 1.6 0 0 0-.97 1.47V21a1.94 1.94 0 1 1-3.88 0v-.1a1.6 1.6 0 0 0-1.04-1.46 1.6 1.6 0 0 0-1.77.32l-.06.06a1.94 1.94 0 1 1-2.75-2.75l.06-.06a1.6 1.6 0 0 0 .32-1.77 1.6 1.6 0 0 0-1.47-.97H3a1.94 1.94 0 1 1 0-3.88h.1a1.6 1.6 0 0 0 1.46-1.04 1.6 1.6 0 0 0-.32-1.77l-.06-.06a1.94 1.94 0 1 1 2.75-2.75l.06.06a1.6 1.6 0 0 0 1.77.32h.08a1.6 1.6 0 0 0 .97-1.47V3a1.94 1.94 0 1 1 3.88 0v.1a1.6 1.6 0 0 0 .97 1.46 1.6 1.6 0 0 0 1.77-.32l.06-.06a1.94 1.94 0 1 1 2.75 2.75l-.06.06a1.6 1.6 0 0 0-.32 1.77v.08a1.6 1.6 0 0 0 1.47.97H21a1.94 1.94 0 1 1 0 3.88h-.1a1.6 1.6 0 0 0-1.46.97z"/></svg></button>
@@ -539,7 +668,7 @@ h1 .star{display:inline-block;vertical-align:-2px;width:20px;height:20px;margin-
     <div class="sheet">
       <header class="vhead">
         <div class="vh-l">
-          <h1 id="vTitle">받은편지함</h1>
+          <h1 id="vTitle">수집함</h1>
           <p class="vsub" id="vSub"></p>
         </div>
         <div class="vh-r">
@@ -1150,7 +1279,7 @@ var IC = {
   today: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2.4"/><path d="M3 8h14M7 2.6v2.6M13 2.6v2.6"/><path d="M10 10.4v2.2l1.6 1"/></svg>',
   todayFilled: '<svg class="st" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l2.2 4.9 5.3.5-4 3.6 1.2 5.2L10 13.4 5.3 16.2l1.2-5.2-4-3.6 5.3-.5z"/></svg>',
   upcoming: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2.4"/><path d="M3 8h14M7 2.6v2.6M13 2.6v2.6M7.6 12.4l1.8 1.8 3.2-3.4"/></svg>',
-  anytime: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6.2V10l2.6 1.7"/></svg>',
+  anytime: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8 17 6.4 10 10 3 6.4z"/><path d="M3.4 10.2 10 13.6l6.6-3.4M3.4 13.8 10 17.2l6.6-3.4"/></svg>',
   logbook: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5.2A1.6 1.6 0 0 1 5.6 3.6h10A1.6 1.6 0 0 1 17 5.2v11.2a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 16.4z"/><path d="M7 3.6v14.4M10 8.4h4M10 11.6h2.8"/></svg>',
   flag: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.4 3.2v13.6"/><path d="M5.4 4.3h7.4l-1.2 2.4 1.2 2.4H5.4z"/></svg>',
   cal: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.4" y="4.6" width="13.2" height="12" rx="2.2"/><path d="M3.4 8.4h13.2M6.8 3v2.8M13.2 3v2.8"/></svg>',
@@ -1202,7 +1331,7 @@ function paintSync(){
 
 /* ── 뷰 정의 ──────────────────────────────────────────── */
 var VIEWS = {
-  inbox:    { name: "받은편지함", icon: IC.inbox },
+  inbox:    { name: "수집함", icon: IC.inbox },
   today:    { name: "오늘", icon: IC.today },
   upcoming: { name: "예정", icon: IC.upcoming },
   anytime:  { name: "언제든", icon: IC.anytime },
@@ -1408,8 +1537,7 @@ function render(){
     vSub.textContent = "‘" + q + "’ · " + res.length + "개";
   } else {
     groups = groupsFor(v);
-    if(v === "today") vTitle.innerHTML = IC.star + "오늘";
-    else vTitle.textContent = VIEWS[v].name;
+    vTitle.innerHTML = '<span class="vico vico-' + v + '">' + (v === "today" ? IC.star : VIEWS[v].icon) + "</span>" + VIEWS[v].name;
     var n = viewList(v).length;
     var sub = "";
     if(v === "today") sub = longToday() + " · " + n + "개";
@@ -1483,7 +1611,7 @@ function paintNav(){
       var v3 = mvs[j].getAttribute("data-view");
       mvs[j].classList.toggle("on", v3 === state.view && !state.q.trim());
       var c2 = mvs[j].querySelector(".ct");
-      if(c2) c2.textContent = countView(v3);
+      if(c2){ var n3 = countView(v3); c2.textContent = n3; c2.style.display = n3 ? "" : "none"; }
     }
   }
 }
