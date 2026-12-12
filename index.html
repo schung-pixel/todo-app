@@ -667,6 +667,43 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
   .more svg{width:22px;height:22px;fill:currentColor}
   .more.on{background:var(--hover);color:var(--ink)}
 }
+
+/* ── 리퀴드 글래스: 하단 탭바, 입력창, + 버튼, 해석 카드 ─────────── */
+:root{--g-bg:rgba(255,255,255,.55);--g-bd:rgba(255,255,255,.78);--g-hi:rgba(255,255,255,.95);
+  --g-sh:0 10px 30px rgba(15,25,45,.14),0 2px 6px rgba(15,25,45,.08);--g-sel:rgba(20,30,50,.07);--g-blur:blur(20px) saturate(185%)}
+[data-theme="dark"]{--g-bg:rgba(44,46,52,.52);--g-bd:rgba(255,255,255,.14);--g-hi:rgba(255,255,255,.22);
+  --g-sh:0 10px 30px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3);--g-sel:rgba(255,255,255,.12)}
+.glass{background:var(--g-bg);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+  border:1px solid var(--g-bd);box-shadow:inset 0 1.5px 0 var(--g-hi),inset 0 -1px 1px rgba(255,255,255,.18),var(--g-sh)}
+.glass-sheen{position:relative}
+.glass-sheen::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(160deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 38%,rgba(255,255,255,0) 70%,rgba(255,255,255,.18) 100%);mix-blend-mode:soft-light}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root{--g-bg:rgba(255,255,255,.94)} [data-theme="dark"]{--g-bg:rgba(44,46,52,.95)}
+}
+/* 입력창과 + 버튼 분리 */
+.nlbox,.nlbar.has .nlbox,.nl-focus .nlbox{background:none;border:0;box-shadow:none;padding:0;gap:10px}
+.nlbox input{height:50px;border-radius:25px;padding:0 18px;
+  background:var(--g-bg);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+  border:1px solid var(--g-bd);box-shadow:inset 0 1.5px 0 var(--g-hi),var(--g-sh);transition:border-color .15s,box-shadow .15s}
+.nlbox input:focus,.nlbar.has .nlbox input{border-color:var(--blue-line);box-shadow:inset 0 1.5px 0 var(--g-hi),0 0 0 3px var(--blue-soft),var(--g-sh)}
+.nlbox .go{width:50px;height:50px;border-radius:25px;position:relative;
+  background:rgba(47,124,246,.82);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+  border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -2px 4px rgba(10,40,110,.25),0 8px 20px rgba(47,124,246,.35),0 2px 5px rgba(15,25,45,.12)}
+.nlbox .go::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(160deg,rgba(255,255,255,.5),rgba(255,255,255,0) 45%)}
+.nlprev{background:var(--g-bg);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+  border:1px solid var(--g-bd);box-shadow:inset 0 1.5px 0 var(--g-hi),var(--g-sh);border-radius:18px}
+@media (max-width:899px){
+  body{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+  .mnav .strip{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:6px;border-radius:32px;
+    background:var(--g-bg);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+    border:1px solid var(--g-bd);box-shadow:inset 0 1.5px 0 var(--g-hi),inset 0 -1px 1px rgba(255,255,255,.18),var(--g-sh)}
+  .mv{z-index:1;border-radius:24px;padding:5px 0 3px}
+  .mv.on{background:var(--g-sel)}
+  .mv:active{background:var(--g-sel)}
+  .nlbar{left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
