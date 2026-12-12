@@ -645,6 +645,28 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
   .nl-focus .nlbar{bottom:24px}
   .toast{bottom:96px}
 }
+
+/* ── 모바일 상단 바 제거: 제목 줄 더보기 메뉴 ─────────────── */
+.more{display:none}
+.vh-r{position:relative}
+.moremenu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:176px;background:var(--paper);
+  border:1px solid var(--hair-2);border-radius:14px;box-shadow:var(--pop);overflow:hidden}
+.moremenu[hidden]{display:none}
+.moremenu button{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;font:inherit;font-size:15px;
+  color:var(--ink);background:none;border:0;border-top:1px solid var(--hair);text-align:left}
+.moremenu button:first-child{border-top:0}
+.moremenu button:active{background:var(--hover)}
+.moremenu svg{width:19px;height:19px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:899px){
+  .mbrand,#findBtn,#msetBtn{display:none!important}
+  .mnav{padding:env(safe-area-inset-top) 12px 0!important}
+  .findbar.on{padding-top:8px}
+  .vhead{align-items:center!important;padding-top:22px!important}
+  .vsub{display:none!important}
+  .more{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--muted)}
+  .more svg{width:22px;height:22px;fill:currentColor}
+  .more.on{background:var(--hover);color:var(--ink)}
+}
 </style>
 </head>
 <body>
@@ -712,6 +734,12 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
           <p class="vsub" id="vSub"></p>
         </div>
         <div class="vh-r">
+          <button class="ib more" id="moreBtn" type="button" aria-label="더보기" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
+          <div class="moremenu" id="moreMenu" role="menu" hidden>
+            <button type="button" role="menuitem" data-act="find"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.9" cy="8.9" r="5.1"/><path d="M12.8 12.8 17 17"/></svg>빠른 찾기</button>
+            <button type="button" role="menuitem" data-act="set"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><circle cx="12" cy="12" r="6.6"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/></svg>설정</button>
+            <button type="button" role="menuitem" data-act="theme"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.7 12.9A6.4 6.4 0 0 1 7.1 4.3a6.6 6.6 0 1 0 8.6 8.6z"/></svg><span id="moreTheme">테마: 시스템</span></button>
+          </div>
           <label class="find wide-find" id="wideFind"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.9" cy="8.9" r="5.1"/><path d="M12.8 12.8 17 17"/></svg>
             <input id="qWide" type="search" placeholder="Quick Find" autocomplete="off" aria-label="빠른 찾기">
           </label>
@@ -2518,6 +2546,31 @@ if(setBtn) setBtn.addEventListener("click", function(){ openSheet(setModal); });
 if(msetBtn) msetBtn.addEventListener("click", function(){ openSheet(setModal); });
 if(synBtn) synBtn.addEventListener("click", function(){ openSheet(setModal); });
 if(themeBtn) themeBtn.addEventListener("click", cycleTheme);
+
+/* 더보기 메뉴(모바일): 빠른 찾기, 설정, 테마 */
+var moreBtn = $("moreBtn"), moreMenu = $("moreMenu");
+function moreOpen(on){
+  if(!moreMenu) return;
+  moreMenu.hidden = !on;
+  moreBtn.classList.toggle("on", on);
+  moreBtn.setAttribute("aria-expanded", on ? "true" : "false");
+  if(on){ var t = $("moreTheme"), tb = themeBtn && themeBtn.getAttribute("aria-label"); if(t && tb) t.textContent = tb; }
+}
+if(moreBtn && moreMenu){
+  moreBtn.addEventListener("click", function(ev){ ev.stopPropagation(); moreOpen(moreMenu.hidden); });
+  moreMenu.addEventListener("click", function(ev){
+    var b = ev.target.closest ? ev.target.closest("[data-act]") : null;
+    if(!b) return;
+    var act = b.getAttribute("data-act");
+    if(act === "theme"){ cycleTheme(); var t = $("moreTheme"); if(t && themeBtn) t.textContent = themeBtn.getAttribute("aria-label"); return; }
+    moreOpen(false);
+    if(act === "find" && findBtn){ findBtn.click(); window.scrollTo({ top: 0 }); }
+    else if(act === "set") openSheet(setModal);
+  });
+  document.addEventListener("click", function(ev){ if(!moreMenu.hidden && !moreMenu.contains(ev.target) && ev.target !== moreBtn) moreOpen(false); });
+  document.addEventListener("keydown", function(ev){ if(ev.key === "Escape" && !moreMenu.hidden) moreOpen(false); });
+}
+
 if(themeSeg){
   themeSeg.addEventListener("click", function(ev){
     var b = ev.target.closest ? ev.target.closest("button") : null;
