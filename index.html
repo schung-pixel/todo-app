@@ -795,12 +795,33 @@ window.__STORE__ = (function(){
   "use strict";
   var OWNER = "schung-pixel", REPO = "todo-data", PATH = "todos.json", BRANCH = "main";
   var API = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/" + PATH;
-  var K_PAT = "todo:pat", K_CACHE = "todo:cache";
+  var K_PAT = "todo:pat", K_CACHE = "todo:cache", K_OUTBOX = "todo:outbox";
 
-  var st = { configured: false, synced: false, busy: 0, error: "", lastSync: 0 };
-  var sha = null;
-  var subs = [];
+  /* 지연 시간(ms) */
+  var DELAY_QUICK = 400;      /* 완료 토글, 추가, 삭제 */
+  var DELAY_TYPING = 1500;    /* 제목, 메모, 체크리스트 입력 */
+  var FRESH_MS = 5000;        /* 저장 직후 이 시간 안의 재조회는 생략(GitHub 응답 지연 대비) */
+
+  var st = { configured: false, synced: false, busy: 0, error: "", lastSync: 0, offline: false };
+  var subs = [], itemSubs = [];
+
+  /*
+   * 상태 모델
+   *  base    : 마지막으로 확인한 원격 todos.json 내용
+   *  baseSha : 그 파일의 sha
+   *  outbox  : 아직 원격에 반영되지 않은 작업(추가, 수정, 삭제, 복원). localStorage 에 보관해
+   *            오프라인이나 앱 종료 뒤에도 사라지지 않는다.
+   *  화면에 보이는 목록 = base 위에 outbox 를 차례로 재적용한 결과
+   */
+  var base = [], baseSha = null, baseAt = 0;
+  var outbox = [];
+  var timer = null, syncing = null, again = false, retryMs = 0;
+
   function emit(){ for(var i = 0; i < subs.length; i++){ try{ subs[i](); }catch(e){} } }
+  function emitItems(){
+    var cur = local();
+    for(var i = 0; i < itemSubs.length; i++){ try{ itemSubs[i](cur); }catch(e){} }
+  }
 
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
@@ -811,6 +832,7 @@ window.__STORE__ = (function(){
 
   function pad2(n){ return n < 10 ? "0" + n : "" + n; }
   function ymd(d){ return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+  function clone(x){ return JSON.parse(JSON.stringify(x)); }
 
   function b64ToUtf8(b64){
     var clean = String(b64 || "").replace(/\s+/g, "");
@@ -840,6 +862,7 @@ window.__STORE__ = (function(){
     try{ msg = (body && body.message) || ""; }catch(e){}
     return { status: status, message: msg };
   }
+  function isNetErr(e){ return !e || !e.status; }
   function errText(e){
     var s = (e && e.status) || 0;
     if(s === 401) return "GitHub 토큰이 유효하지 않아요. 설정에서 새 토큰을 넣어 주세요.";
@@ -866,13 +889,13 @@ window.__STORE__ = (function(){
   }
   function valid(o){ return o && typeof o === "object" && typeof o.title === "string" && o.title.trim() !== ""; }
 
-  function ghPut(arr, baseSha){
+  function ghPut(arr, baseSha0){
     var body = {
       message: "todos: update " + ymd(new Date()) + " " + pad2(new Date().getHours()) + ":" + pad2(new Date().getMinutes()),
       content: utf8ToB64(JSON.stringify(arr, null, 2) + "\n"),
       branch: BRANCH
     };
-    if(baseSha) body.sha = baseSha;
+    if(baseSha0) body.sha = baseSha0;
     return fetch(API, {
       method: "PUT",
       headers: Object.assign({ "Content-Type": "application/json" }, ghHeaders()),
@@ -885,56 +908,180 @@ window.__STORE__ = (function(){
     });
   }
 
-  function cacheSave(arr){
-    lsSet(K_CACHE, JSON.stringify({ at: Date.now(), items: arr }));
+  /* ── 로컬 보관 ─────────────────────────────────────── */
+  function cacheSave(){ lsSet(K_CACHE, JSON.stringify({ at: Date.now(), items: base, sha: baseSha })); }
+  function outboxSave(){
+    if(outbox.length) lsSet(K_OUTBOX, JSON.stringify(outbox));
+    else lsDel(K_OUTBOX);
   }
-  function cacheLoad(){
+  (function restoreLocal(){
     var raw = lsGet(K_CACHE);
-    if(!raw) return null;
-    try{ var o = JSON.parse(raw); if(o && Array.isArray(o.items)) return o; }catch(e){}
-    return null;
+    if(raw){
+      try{
+        var o = JSON.parse(raw);
+        if(o && Array.isArray(o.items)){ base = o.items; baseSha = o.sha || null; }
+      }catch(e){}
+    }
+    var ob = lsGet(K_OUTBOX);
+    if(ob){ try{ var a = JSON.parse(ob); if(Array.isArray(a)) outbox = a; }catch(e){} }
+  })();
+  var hasCache = !!lsGet(K_CACHE);
+
+  /* ── 작업 재적용 ───────────────────────────────────── */
+  function idx(arr, id){
+    for(var i = 0; i < arr.length; i++){ if(String(arr[i].id) === String(id)) return i; }
+    return -1;
+  }
+  function uniqueId(arr, id){
+    var b = String(id).replace(/-\d+$/, ""), n = 1, out = b;
+    while(idx(arr, out) >= 0){ out = b + "-" + (n++); }
+    return out;
+  }
+  /* ops 를 arr 위에 차례로 적용. 추가 작업의 id 가 원격과 겹치면 새 id 로 바꾸고 이후 작업도 따라 바꾼다 */
+  function replay(arr, ops){
+    for(var i = 0; i < ops.length; i++){
+      var op = ops[i], k;
+      if(op.k === "c"){
+        var at = idx(arr, op.it.id);
+        if(at >= 0){
+          if(arr[at].title === op.it.title && arr[at].createdAt === op.it.createdAt) continue; /* 이미 반영됨 */
+          var nid = uniqueId(arr, op.it.id), oid = op.it.id;
+          for(var j = i; j < outbox.length; j++){
+            var q = outbox[j];
+            if(q.k === "c" || q.k === "r"){ if(String(q.it.id) === String(oid)) q.it.id = nid; }
+            else if(String(q.id) === String(oid)) q.id = nid;
+          }
+          for(var j2 = i; j2 < ops.length; j2++){
+            var q2 = ops[j2];
+            if(q2.k === "c" || q2.k === "r"){ if(String(q2.it.id) === String(oid)) q2.it.id = nid; }
+            else if(String(q2.id) === String(oid)) q2.id = nid;
+          }
+        }
+        arr.push(clone(op.it));
+      } else if(op.k === "u"){
+        var u = idx(arr, op.id);
+        if(u < 0) continue; /* 다른 곳에서 삭제됨 */
+        for(k in op.f){ if(op.f.hasOwnProperty(k)) arr[u][k] = clone(op.f[k]); }
+      } else if(op.k === "d"){
+        var d = idx(arr, op.id);
+        if(d >= 0) arr.splice(d, 1);
+      } else if(op.k === "r"){
+        if(idx(arr, op.it.id) < 0) arr.push(clone(op.it));
+      }
+    }
+    return arr;
+  }
+  function local(){ return replay(clone(base), outbox); }
+
+  /* ── 동기화 ────────────────────────────────────────── */
+  var inflight = 0; /* outbox 앞쪽에서 지금 전송 중인 작업 수 */
+
+  function push(op, delay){
+    /* 같은 항목의 연속 수정은 하나로 합친다(전송 중인 작업은 건드리지 않음) */
+    if(op.k === "u" && outbox.length > inflight){
+      var last = outbox[outbox.length - 1];
+      if(last.k === "u" && String(last.id) === String(op.id)){
+        for(var k in op.f){ if(op.f.hasOwnProperty(k)) last.f[k] = op.f[k]; }
+        outboxSave(); schedule(delay); emit();
+        return;
+      }
+    }
+    outbox.push(op);
+    outboxSave(); schedule(delay); emit();
   }
 
-  /* 최신본을 다시 읽어 fn 으로 고친 뒤 PUT. 409/422 는 재조회 후 재시도 */
-  function mutate(fn, tries){
-    tries = (tries == null ? 2 : tries);
-    if(!getPat()){
-      st.configured = false;
-      st.error = "";
-      emit();
-      return Promise.resolve({ ok: false, items: null, error: "GitHub을 연결하면 저장돼요." });
-    }
+  function schedule(delay){
+    if(!getPat()) return;
+    if(timer) clearTimeout(timer);
+    timer = setTimeout(function(){ timer = null; sync(); }, delay == null ? DELAY_QUICK : delay);
+  }
+
+  function sync(opts){
+    opts = opts || {};
+    if(!getPat()) return Promise.resolve(false);
+    if(timer){ clearTimeout(timer); timer = null; }
+    if(syncing){ again = true; return syncing; }
     st.busy++; emit();
-    function attempt(n){
-      return ghGet().then(function(res){
-        var base = res.items.map(function(x){ return JSON.parse(JSON.stringify(x)); });
-        var out = fn(base);
-        if(!out) out = base;
-        return ghPut(out, res.sha).then(function(){
-          st.error = ""; st.synced = true; st.lastSync = Date.now();
-          sha = null;
-          cacheSave(out);
-          st.busy--; emit();
-          return { ok: true, items: out, error: "" };
+    syncing = run(opts).then(function(changed){
+      st.busy--; st.error = ""; st.offline = false; st.synced = true; st.lastSync = Date.now();
+      retryMs = 0;
+      syncing = null;
+      emit();
+      if(changed) emitItems();
+      if(again || outbox.length){ again = false; schedule(outbox.length ? DELAY_QUICK : 0); }
+      return true;
+    }, function(e){
+      st.busy--;
+      syncing = null; again = false;
+      if(isNetErr(e)){
+        st.offline = true;
+        retryMs = Math.min(60000, retryMs ? retryMs * 2 : 4000);
+        if(outbox.length) schedule(retryMs);
+      } else {
+        st.error = errText(e);
+      }
+      emit();
+      return false;
+    });
+    return syncing;
+  }
+
+  /* 반환값: 화면 목록이 바뀌었는지 */
+  function run(opts){
+    var before = JSON.stringify(local());
+    var useBase = !!baseSha && !opts.forceGet;
+
+    function finish(){ return JSON.stringify(local()) !== before; }
+
+    function attempt(n, fresh){
+      var getP = fresh ? Promise.resolve({ items: clone(base), sha: baseSha }) : ghGet();
+      return getP.then(function(res){
+        if(!fresh){ base = res.items; baseSha = res.sha; baseAt = Date.now(); cacheSave(); }
+        var cnt = outbox.length;
+        if(!cnt) return finish();
+        inflight = cnt;
+        var out = replay(clone(res.items), outbox.slice(0, cnt));
+        return ghPut(out, res.sha).then(function(r){
+          inflight = 0;
+          outbox.splice(0, cnt);
+          outboxSave();
+          base = out;
+          baseSha = (r && r.content && r.content.sha) || null;
+          baseAt = Date.now();
+          cacheSave();
+          return finish();
         }, function(e){
+          inflight = 0;
           var s2 = (e && e.status) || 0;
           if((s2 === 409 || s2 === 422) && n > 0){
-            return new Promise(function(r){ setTimeout(r, 260); }).then(function(){ return attempt(n - 1); });
+            return new Promise(function(r){ setTimeout(r, 200); }).then(function(){ return attempt(n - 1, false); });
           }
           throw e;
         });
       });
     }
-    return attempt(tries).catch(function(e){
-      st.busy--; st.error = errText(e); emit();
-      return { ok: false, items: null, error: st.error };
-    });
+    /* 보낼 작업이 있고 sha 를 알고 있으면 바로 PUT(1회 왕복), 충돌 나면 그때 최신본을 읽는다 */
+    return attempt(3, useBase && outbox.length > 0);
   }
 
+  function nowId(arr){
+    var d = new Date();
+    return uniqueId(arr, ymd(d).replace(/-/g, "") + "-" + pad2(d.getHours()) + pad2(d.getMinutes()));
+  }
   function normLite(o){
     var x = {};
     for(var k in o){ if(o.hasOwnProperty(k)) x[k] = o[k]; }
     return x;
+  }
+  function done(){ return Promise.resolve({ ok: true, items: local(), error: "" }); }
+
+  /* 화면을 떠날 때와 네트워크가 돌아올 때 */
+  if(typeof window !== "undefined"){
+    window.addEventListener("online", function(){ if(outbox.length) sync(); });
+    window.addEventListener("pagehide", function(){ if(outbox.length) sync(); });
+    document.addEventListener("visibilitychange", function(){
+      if(document.visibilityState === "hidden" && outbox.length) sync();
+    });
   }
 
   return {
@@ -944,75 +1091,52 @@ window.__STORE__ = (function(){
     lightBg: "#F7F8FA",
     darkBg: "#1A1D21",
     onChange: function(f){ subs.push(f); },
+    onItems: function(f){ itemSubs.push(f); },
     status: function(){
-      return { configured: !!getPat(), synced: st.synced, busy: st.busy > 0, error: st.error, lastSync: st.lastSync };
+      return { configured: !!getPat(), synced: st.synced, busy: st.busy > 0, error: st.error,
+        lastSync: st.lastSync, offline: st.offline, pending: outbox.length };
     },
     clearError: function(){ st.error = ""; emit(); },
-    initial: function(){ return null; },
+    /* 캐시가 있으면 네트워크를 기다리지 않고 바로 그린다 */
+    initial: function(){ return (hasCache || outbox.length) ? { items: local() } : null; },
+    items: local,
+    flush: function(){ return outbox.length ? sync() : Promise.resolve(true); },
 
-    load: function(){
+    load: function(opts){
       if(!getPat()){
-        st.configured = false; st.synced = false; st.busy = 0; emit();
-        var c = cacheLoad();
-        return Promise.resolve({ ok: true, items: c ? c.items : [], error: "" });
+        st.configured = false; st.synced = false; emit();
+        return done();
       }
       st.configured = true;
-      st.busy++; emit();
-      return ghGet().then(function(res){
-        st.busy--; st.error = ""; st.synced = true; st.lastSync = Date.now();
-        sha = res.sha;
-        cacheSave(res.items);
-        emit();
-        return { ok: true, items: res.items, error: "" };
-      }, function(e){
-        st.busy--; st.error = errText(e); emit();
-        var c2 = cacheLoad();
-        return { ok: true, items: c2 ? c2.items : [], error: "" };
-      });
+      /* 방금 저장했으면 재조회 생략: GitHub 가 잠시 이전 내용을 돌려주는 경우가 있다 */
+      if(!(opts && opts.force) && !outbox.length && baseAt && Date.now() - baseAt < FRESH_MS) return done();
+      return sync({ forceGet: true }).then(function(){ return done(); });
     },
 
     create: function(fields){
-      var d = new Date();
-      var base = ymd(d).replace(/-/g, "") + "-" + pad2(d.getHours()) + pad2(d.getMinutes());
-      return mutate(function(arr){
-        var id = base, n = 1;
-        while(arr.some(function(x){ return String(x.id) === id; })){ id = base + "-" + (n++); }
-        var it = normLite(fields);
-        it.id = id;
-        it.done = false;
-        it.createdAt = ymd(d);
-        arr.push(it);
-        return arr;
-      });
+      var cur = local();
+      var it = normLite(fields);
+      it.id = nowId(cur);
+      it.done = false;
+      it.createdAt = ymd(new Date());
+      push({ k: "c", it: it });
+      return done();
     },
 
-    update: function(id, fields){
-      return mutate(function(arr){
-        for(var i = 0; i < arr.length; i++){
-          if(String(arr[i].id) === String(id)){
-            for(var k in fields){ if(fields.hasOwnProperty(k)) arr[i][k] = fields[k]; }
-            break;
-          }
-        }
-        return arr;
-      });
+    /* opts.typing: 입력 중인 텍스트 → 더 길게 모아서 보냄 */
+    update: function(id, fields, opts){
+      push({ k: "u", id: String(id), f: clone(fields) }, opts && opts.typing ? DELAY_TYPING : DELAY_QUICK);
+      return done();
     },
 
     remove: function(id){
-      return mutate(function(arr){
-        return arr.filter(function(x){ return String(x.id) !== String(id); });
-      });
+      push({ k: "d", id: String(id) });
+      return done();
     },
 
     restore: function(item){
-      return mutate(function(arr){
-        var has = arr.some(function(x){ return String(x.id) === String(item.id); });
-        if(!has){
-          var it = normLite(item);
-          arr.push(it);
-        }
-        return arr;
-      });
+      push({ k: "r", it: normLite(item) });
+      return done();
     },
 
     connect: function(token){
@@ -1024,10 +1148,11 @@ window.__STORE__ = (function(){
       setPat(t);
       st.busy++; st.configured = true; emit();
       return ghGet().then(function(res){
-        st.busy--; st.error = ""; st.synced = true; st.lastSync = Date.now();
-        cacheSave(res.items);
+        st.busy--; st.error = ""; st.offline = false; st.synced = true; st.lastSync = Date.now();
+        base = res.items; baseSha = res.sha; baseAt = Date.now(); cacheSave();
         emit();
-        return { ok: true, items: res.items, error: "" };
+        if(outbox.length) schedule(0);
+        return { ok: true, items: local(), error: "" };
       }, function(e){
         st.busy--;
         var s2 = (e && e.status) || 0;
@@ -1045,8 +1170,10 @@ window.__STORE__ = (function(){
 
     disconnect: function(){
       setPat("");
-      lsDel(K_CACHE);
-      st.configured = false; st.synced = false; st.error = ""; sha = null; emit();
+      lsDel(K_CACHE); lsDel(K_OUTBOX);
+      base = []; baseSha = null; baseAt = 0; outbox = []; hasCache = false;
+      if(timer){ clearTimeout(timer); timer = null; }
+      st.configured = false; st.synced = false; st.error = ""; st.offline = false; emit();
       return Promise.resolve({ ok: true });
     }
   };
@@ -1195,7 +1322,7 @@ function normCL(arr){
     if(!x || typeof x !== "object") continue;
     var t = String(x.text == null ? "" : x.text).trim();
     if(!t) continue;
-    out.push({ id: String(x.id || ("c" + i + "-" + Math.random().toString(36).slice(2, 7))), text: t.slice(0, 200), done: !!x.done });
+    out.push({ id: String(x.id || ("c" + i + "-auto")), text: t.slice(0, 200), done: !!x.done });
   }
   return out.slice(0, 100);
 }
@@ -1301,8 +1428,10 @@ var IC = {
 function statusLabel(){
   var st = S.status();
   if(!st.configured) return { cls: "", text: "GitHub 연결" };
-  if(st.busy) return { cls: "busy", text: "저장 중" };
+  if(st.busy) return { cls: "busy", text: st.pending ? "저장 중" : "확인 중" };
   if(st.error) return { cls: "err", text: "동기화 오류" };
+  if(st.offline && st.pending) return { cls: "err", text: "오프라인 · 대기 " + st.pending };
+  if(st.pending) return { cls: "busy", text: "저장 대기" };
   if(st.synced) return { cls: "ok", text: "동기화됨" };
   return { cls: "", text: "로컬 저장" };
 }
@@ -1316,7 +1445,7 @@ function paintSync(){
   if(synText) synText.textContent = l.text;
   if(setConn){
     setConn.textContent = !st.configured ? "연결 안 됨"
-      : (st.error ? "오류 · " + st.error : (st.synced ? "연결됨" : "연결됨 · 오프라인"));
+      : (st.error ? "오류 · " + st.error : (st.offline ? "연결됨 · 오프라인" + (st.pending ? " (저장 대기 " + st.pending + "건)" : "") : "연결됨"));
   }
   if(setMeta){
     setMeta.textContent = st.configured
@@ -1439,7 +1568,7 @@ function editorHTML(it){
         +   '<div class="efoot">'
         +     '<button class="del" type="button" data-role="del" data-arm="0">삭제</button>'
         +     '<span class="save' + (saveState === "err" ? " err" : (saveState === "saving" ? "" : (saveState === "ok" ? " ok" : ""))) + '" id="sv-' + id + '">'
-        +       (saveState === "saving" ? "저장 중…" : (saveState === "err" ? "저장 실패" : "자동 저장")) + "</span>"
+        +       (saveState === "saving" ? "저장 중…" : (saveState === "err" ? "저장 실패" : (saveState === "wait" ? "저장 대기" : "자동 저장"))) + "</span>"
         +   "</div>"
         + "</div>";
   return h;
@@ -1664,15 +1793,24 @@ function renderBanner(){
   bannerEl.className = "banner";
 }
 
-/* ── 저장 흐름 ────────────────────────────────────────── */
-var pending = {}, timer = null;
+/* ── 저장 흐름 ──────────────────────────────────────────
+   변경은 화면에 즉시 반영하고 저장소 계층(outbox)에 넘긴다.
+   전송 시점 조절, 묶음 커밋, 충돌 재적용, 오프라인 보관은 __STORE__ 가 맡는다. */
 function setSaveState(s, err){
   saveState = s; saveErr = err || "";
   var el = state.openId ? $("sv-" + state.openId) : null;
   if(el){
     el.className = "save" + (s === "err" ? " err" : (s === "ok" ? " ok" : ""));
-    el.textContent = s === "saving" ? "저장 중…" : (s === "err" ? "저장 실패" : "자동 저장");
+    el.textContent = s === "saving" ? "저장 중…" : (s === "err" ? "저장 실패" : (s === "wait" ? "저장 대기" : "자동 저장"));
   }
+}
+function syncSaveState(){
+  var st = S.status();
+  if(!st.configured){ setSaveState("idle"); return; }
+  if(st.error) setSaveState("err", st.error);
+  else if(st.busy) setSaveState("saving");
+  else if(st.pending) setSaveState(st.offline ? "wait" : "saving");
+  else setSaveState("ok");
 }
 function applyLocal(id, fields){
   var it = find(id);
@@ -1680,37 +1818,24 @@ function applyLocal(id, fields){
   for(var k in fields){ if(fields.hasOwnProperty(k)) it[k] = fields[k]; }
   if(fields.hasOwnProperty("deadline")){ it.due = fields.deadline; }
 }
-function queuePatch(id, fields){
+function queuePatch(id, fields, typing){
   if(fields.hasOwnProperty("deadline")) fields.due = fields.deadline;
   applyLocal(id, fields);
-  pending[id] = pending[id] || {};
-  for(var k in fields){ if(fields.hasOwnProperty(k)) pending[id][k] = fields[k]; }
-  setSaveState("saving");
-  if(timer) clearTimeout(timer);
-  timer = setTimeout(flush, 600);
+  S.update(id, fields, { typing: !!typing });
 }
-function flush(){
-  timer = null;
-  var ids = [], i;
-  for(var k2 in pending){ if(pending.hasOwnProperty(k2)) ids.push(k2); }
-  var p = pending; pending = {};
-  for(i = 0; i < ids.length; i++) send(ids[i], p[ids[i]]);
-}
-function send(id, fields){
-  S.update(id, fields).then(function(res){
-    if(res && res.ok){
-      if(res.items) state.items = res.items.map(norm);
-      setSaveState("ok");
-      render();
-    } else {
-      setSaveState("err", (res && res.error) || "저장하지 못했어요");
-      toast((res && res.error) || "저장하지 못했어요");
-      render();
-    }
-  }, function(){
-    setSaveState("err", "저장하지 못했어요");
-    render();
-  });
+function flush(){ if(S.flush) S.flush(); }
+
+/* 다른 기기에서 바뀐 내용 반영. 한글 조합 중에는 입력이 깨지지 않게 조합이 끝날 때까지 미룬다 */
+var composing = false, deferredItems = null;
+function applyRemote(items){
+  if(!Array.isArray(items)) return;
+  if(composing){ deferredItems = items; return; }
+  var next = items.map(norm);
+  if(JSON.stringify(next) === JSON.stringify(state.items)) return;
+  var open = state.openId;
+  state.items = next;
+  if(open && !find(open)) state.openId = null;
+  render();
 }
 function toggleDone(id){
   var it = find(id);
@@ -1719,14 +1844,7 @@ function toggleDone(id){
   it.done = want;
   if(state.view === "today" && want) state.openId = null;
   render();
-  S.update(id, { done: want }).then(function(res){
-    if(res && res.ok){
-      if(res.items) state.items = res.items.map(norm);
-      render();
-    } else {
-      it.done = !want; toast((res && res.error) || "저장하지 못했어요"); render();
-    }
-  }, function(){ it.done = !want; toast("저장하지 못했어요"); render(); });
+  S.update(id, { done: want });
 }
 
 /* ── 새 할 일 ─────────────────────────────────────────── */
@@ -1965,11 +2083,11 @@ board.addEventListener("input", function(ev){
     var v = t.value.replace(/\s+/g, " ");
     if(v.trim()){
       var it = find(id); if(it) it.title = v;
-      queuePatch(id, { title: v });
+      queuePatch(id, { title: v }, true);
     }
   } else if(role === "notes"){
     var it2 = find(id); if(it2) it2.notes = t.value;
-    queuePatch(id, { notes: t.value });
+    queuePatch(id, { notes: t.value }, true);
   } else if(role === "cl-text"){
     var it3 = find(id); if(!it3) return;
     var ci = +t.getAttribute("data-ci");
@@ -1977,7 +2095,7 @@ board.addEventListener("input", function(ev){
     if(!arr[ci]) return;
     arr[ci].text = t.value;
     it3.checklist = arr;
-    queuePatch(id, { checklist: arr });
+    queuePatch(id, { checklist: arr }, true);
   }
 });
 
@@ -1991,10 +2109,7 @@ board.addEventListener("keydown", function(ev){
     var ci = +t.getAttribute("data-ci");
     var arr = it.checklist.slice();
     arr.splice(ci + 1, 0, { id: "c" + Date.now().toString(36), text: "새 항목", done: false });
-    clearTimeout(timer); timer = null;
-    pending[id] = pending[id] || {};
-    pending[id].checklist = arr;
-    it.checklist = arr;
+    queuePatch(id, { checklist: arr }, true);
     render();
     setTimeout(function(){
       var inputs = board.querySelectorAll('.row[data-id="' + id + '"] .ccl');
@@ -2209,7 +2324,7 @@ if(patClear) patClear.addEventListener("click", function(){
 if(syncNow) syncNow.addEventListener("click", function(){
   if(!S.status().configured){ showPatBox(true); return; }
   S.clearError();
-  refresh().then(function(){ toast(S.status().synced ? "동기화했어요" : "동기화 실패"); });
+  refresh(true).then(function(){ var s0 = S.status(); toast(s0.error || s0.offline ? "동기화 실패" : "동기화했어요"); });
 });
 function connect(token){
   token = String(token || "").trim();
@@ -2236,8 +2351,8 @@ function applyItems(items){
   state.items = items.map(norm);
   state.openId = open && find(open) ? open : null;
 }
-function refresh(){
-  return S.load().then(function(res){
+function refresh(force){
+  return S.load({ force: !!force }).then(function(res){
     if(res && res.ok){
       applyItems(res.items);
       state.loading = false;
@@ -2270,12 +2385,17 @@ paintTheme();
 paintNav();
 paintAddChips();
 render();
-if(!boot) refresh();
-else if(location.protocol !== "file:") setTimeout(refresh, 500);
-S.onChange(function(){ paintSync(); });
+refresh();
+S.onChange(function(){ paintSync(); syncSaveState(); renderBanner(); });
+if(S.onItems) S.onItems(applyRemote);
+board.addEventListener("compositionstart", function(){ composing = true; });
+board.addEventListener("compositionend", function(){
+  composing = false;
+  if(deferredItems){ var d = deferredItems; deferredItems = null; setTimeout(function(){ applyRemote(d); }, 0); }
+});
 
 document.addEventListener("visibilitychange", function(){
-  if(document.visibilityState === "visible" && S.status().configured && !S.pollPaused) refresh();
+  if(document.visibilityState === "visible" && S.status().configured && !S.pollPaused && !composing) refresh();
 });
 
 /* 외부에서 갱신 (웹앱의 focus 새로고침 등) */

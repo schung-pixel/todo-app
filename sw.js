@@ -1,6 +1,6 @@
 // 할 일 PWA 서비스 워커: 설치 가능 조건 충족 + 앱 셸 캐시
 // GitHub API(api.github.com) 요청은 캐시하지 않고 그대로 통과시킨다.
-var CACHE = "todo-app-v2";
+var CACHE = "todo-app-v3";
 var SHELL = ["./", "index.html", "manifest.json", "icon.svg",
   "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
