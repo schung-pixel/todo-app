@@ -756,6 +756,40 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
   [data-theme="dark"] .mv .ct,[data-theme="dark"] .mv.on .ct{background:#636366}
   .mv .ct.urgent,.mv.on .ct.urgent,[data-theme="dark"] .mv .ct.urgent{background:#FF3B30}
 }
+
+/* + 카드 안 날짜 패널(언제/마감 탭 + 빠른 선택 + 월 달력) */
+.qa-panel{margin:14px 0 2px 34px}
+.qa-panel[hidden]{display:none}
+.qa-seg{display:flex;background:var(--side);border-radius:10px;padding:3px;margin-bottom:10px}
+.qa-seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 0;border:0;border-radius:8px;background:none;
+  font:inherit;font-size:13.5px;font-weight:700;color:var(--muted)}
+.qa-seg button .v{font-weight:600;opacity:.8}
+.qa-seg button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.qa-seg button.on[data-tab="deadline"]{color:var(--flag)}
+.qa-quick{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.qa-quick::-webkit-scrollbar{display:none}
+.qa-quick button{flex:none;height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--hair-2);background:var(--paper);
+  display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:14px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.qa-quick button small{font-size:11.5px;opacity:.65}
+.qa-quick button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.qa-panel.dl .qa-quick button.on{background:var(--flag);border-color:var(--flag)}
+.qa-mh{display:flex;align-items:center;justify-content:space-between;margin:12px 0 4px;font-size:14.5px;font-weight:800;color:var(--ink)}
+.qa-mh .nav{width:36px;height:32px;border:0;background:none;color:var(--muted);font-size:20px;border-radius:8px}
+.qa-mh .nav:active{background:var(--hover)}
+.qa-cal{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px;text-align:center}
+.qa-cal b{font-size:11px;color:var(--muted-2);font-weight:700;padding:2px 0 4px}
+.qa-cal button{height:36px;border:0;background:none;font:inherit;font-size:14.5px;font-weight:600;color:var(--ink);position:relative;display:grid;place-items:center;z-index:0}
+.qa-cal button.o{color:var(--muted-2);opacity:.45}
+.qa-cal button.sun{color:var(--flag)}
+.qa-cal button.past{opacity:.4}
+.qa-cal button.today::before{content:"";position:absolute;width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--blue);z-index:-1}
+.qa-cal button.sel{color:#fff}
+.qa-cal button.sel::before{content:"";position:absolute;width:32px;height:32px;border-radius:50%;background:var(--blue);z-index:-1}
+.qa-panel.dl .qa-cal button.sel::before{background:var(--flag)}
+.qa-cal button.mark::after{content:"";position:absolute;bottom:1px;width:5px;height:5px;border-radius:50%;background:var(--blue)}
+.qa-ic.open{background:var(--side);color:var(--ink)}
+.qa-ic.set.open{background:var(--blue);color:#fff}
+.qa-ic.dl.set.open{background:var(--flag);color:#fff}
 </style>
 </head>
 <body>
@@ -878,6 +912,15 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
       <span class="spacer"></span>
       <button class="qa-ic" id="addWhenBtn" type="button" aria-label="언제"></button>
       <button class="qa-ic dl" id="addDlBtn" type="button" aria-label="마감"></button>
+    </div>
+    <div class="qa-panel" id="addPanel" hidden>
+      <div class="qa-seg" role="tablist">
+        <button type="button" role="tab" data-tab="when"><span class="k">언제</span><span class="v" id="segWhen"></span></button>
+        <button type="button" role="tab" data-tab="deadline"><span class="k">마감</span><span class="v" id="segDl"></span></button>
+      </div>
+      <div class="qa-quick" id="addQuick"></div>
+      <div class="qa-mh"><button type="button" class="nav" data-m="-1" aria-label="이전 달">‹</button><span id="addMonth"></span><button type="button" class="nav" data-m="1" aria-label="다음 달">›</button></div>
+      <div class="qa-cal" id="addCal"></div>
     </div>
   </div>
   <div class="qa-foot">
@@ -1574,6 +1617,8 @@ var qWide = $("qWide"), qBar = $("qbar"), findbar = $("findbar"), findBtn = $("f
 var shade = $("shade"), addModal = $("addModal"), setModal = $("setModal");
 var addTitleIn = $("addTitleIn"), addNotesIn = $("addNotesIn"), addCatBtn = $("addCatBtn"), addWhenBtn = $("addWhenBtn");
 var addDlBtn = $("addDlBtn"), addDest = $("addDest"), addGo = $("addGo");
+var addPanel = $("addPanel"), addQuick = $("addQuick"), addCalEl = $("addCal"), addMonthEl = $("addMonth");
+var addTab = "", addCalMonth = null;
 var themeSeg = $("themeSeg"), themeBtn = $("themeBtn"), setBtn = $("setBtn"), msetBtn = $("msetBtn");
 var setConn = $("setConn"), setMeta = $("setMeta"), patBox = $("patBox"), patInput = $("patInput");
 var patSave = $("patSave"), patChange = $("patChange"), patClear = $("patClear"), syncNow = $("syncNow");
@@ -2222,11 +2267,12 @@ function resetAdd(){
   addDraft = { when: "", whenDate: "", deadline: "", cat: "기타" };
   if(addTitleIn) addTitleIn.value = "";
   if(addNotesIn){ addNotesIn.value = ""; addNotesIn.style.height = ""; }
+  addTab = ""; if(addPanel) addPanel.hidden = true;
   paintAddChips();
 }
 function addWhenLabel(){
   if(addDraft.whenDate){ var d = parseYmd(addDraft.whenDate); return d ? (mdShort(d) + " (" + "일월화수목금토".charAt(d.getDay()) + ")") : ""; }
-  return { today: "오늘", evening: "오늘 저녁", tomorrow: "내일", someday: "언젠가" }[addDraft.when] || "";
+  return { today: "오늘", evening: "오늘", tomorrow: "내일", someday: "언젠가" }[addDraft.when] || "";
 }
 function addDestView(){
   var w = addWhenValue();
@@ -2253,6 +2299,75 @@ function paintAddChips(){
     var v = VIEWS[addDestView()];
     addDest.innerHTML = v.icon + esc(v.name);
   }
+  if(addWhenBtn) addWhenBtn.classList.toggle("open", addTab === "when");
+  if(addDlBtn) addDlBtn.classList.toggle("open", addTab === "deadline");
+  paintAddPanel();
+}
+/* ── 날짜 패널 ── */
+function wdName(d){ return "일월화수목금토".charAt(d.getDay()); }
+function nextWd(from, wd, minAdd){ var d = addDays(from, minAdd || 0); while(d.getDay() !== wd) d = addDays(d, 1); return d; }
+function addQuickOpts(){
+  var t = today(), o = [];
+  if(addTab === "when"){
+    var mon = nextWd(t, 1, 1), sat = nextWd(t, 6, 1);
+    o.push({ k: "w:today", l: "오늘", on: !addDraft.whenDate && (addDraft.when === "today" || addDraft.when === "evening") });
+    o.push({ k: "w:tomorrow", l: "내일", s: wdName(addDays(t, 1)), on: !addDraft.whenDate && addDraft.when === "tomorrow" });
+    o.push({ k: "d:" + ymd(mon), l: "다음 주", s: mdShort(mon), on: addDraft.whenDate === ymd(mon) });
+    o.push({ k: "d:" + ymd(sat), l: "주말", s: mdShort(sat), on: addDraft.whenDate === ymd(sat) });
+    o.push({ k: "w:someday", l: "언젠가", on: !addDraft.whenDate && addDraft.when === "someday" });
+    o.push({ k: "w:", l: "없음", on: !addDraft.whenDate && !addDraft.when });
+  } else {
+    var fri = nextWd(t, 5, 0), fri2 = addDays(fri, 7), dl = addDraft.deadline;
+    o.push({ k: "x:" + ymd(t), l: "오늘", on: dl === ymd(t) });
+    o.push({ k: "x:" + ymd(addDays(t, 1)), l: "내일", s: wdName(addDays(t, 1)), on: dl === ymd(addDays(t, 1)) });
+    if(ymd(fri) !== ymd(t) && ymd(fri) !== ymd(addDays(t, 1))) o.push({ k: "x:" + ymd(fri), l: "금요일", s: mdShort(fri), on: dl === ymd(fri) });
+    o.push({ k: "x:" + ymd(fri2), l: "다음 주 금", s: mdShort(fri2), on: dl === ymd(fri2) });
+    o.push({ k: "x:", l: "없음", on: !dl });
+  }
+  return o;
+}
+function paintAddPanel(){
+  if(!addPanel) return;
+  addPanel.hidden = !addTab;
+  if(!addTab) return;
+  addPanel.classList.toggle("dl", addTab === "deadline");
+  var segs = addPanel.querySelectorAll(".qa-seg button");
+  for(var i = 0; i < segs.length; i++) segs[i].classList.toggle("on", segs[i].getAttribute("data-tab") === addTab);
+  var sw = $("segWhen"), sd = $("segDl");
+  if(sw) sw.textContent = addWhenLabel() || "없음";
+  if(sd){ var dd = addDraft.deadline ? parseYmd(addDraft.deadline) : null; sd.textContent = dd ? mdShort(dd) : "없음"; }
+  var q = addQuickOpts(), h = "";
+  for(var j = 0; j < q.length; j++) h += '<button type="button" data-q="' + q[j].k + '"' + (q[j].on ? ' class="on"' : "") + ">" + esc(q[j].l) + (q[j].s ? " <small>" + esc(q[j].s) + "</small>" : "") + "</button>";
+  addQuick.innerHTML = h;
+  /* 달력 */
+  var t = today(), tY = ymd(t);
+  var selY = addTab === "when" ? (addDraft.whenDate || (addDraft.when === "today" || addDraft.when === "evening" ? tY : (addDraft.when === "tomorrow" ? ymd(addDays(t, 1)) : ""))) : (addDraft.deadline || "");
+  var markY = addTab === "deadline" ? addWhenValue() : "";
+  if(!addCalMonth){ var b0 = parseYmd(selY) || t; addCalMonth = new Date(b0.getFullYear(), b0.getMonth(), 1); }
+  addMonthEl.textContent = addCalMonth.getFullYear() + "년 " + (addCalMonth.getMonth() + 1) + "월";
+  var start = addDays(addCalMonth, -addCalMonth.getDay());
+  var weeks = Math.ceil((addCalMonth.getDay() + new Date(addCalMonth.getFullYear(), addCalMonth.getMonth() + 1, 0).getDate()) / 7);
+  var c = "";
+  for(var w = 0; w < 7; w++) c += "<b>" + "일월화수목금토".charAt(w) + "</b>";
+  for(var n = 0; n < weeks * 7; n++){
+    var d = addDays(start, n), y = ymd(d), cls = [];
+    if(d.getMonth() !== addCalMonth.getMonth()) cls.push("o");
+    if(d.getDay() === 0) cls.push("sun");
+    if(y < tY) cls.push("past");
+    if(y === tY) cls.push("today");
+    if(y === selY) cls.push("sel");
+    if(markY && y === markY && y !== selY) cls.push("mark");
+    c += '<button type="button" data-d="' + y + '" class="' + cls.join(" ") + '">' + d.getDate() + "</button>";
+  }
+  addCalEl.innerHTML = c;
+}
+function addPanelOpen(tab){
+  closePop();
+  if(addTab === tab){ addTab = ""; paintAddChips(); return; }
+  addTab = tab; addCalMonth = null;
+  kbHoldUntil = 0;
+  try{ if(document.activeElement && addModal.contains(document.activeElement)) document.activeElement.blur(); }catch(e){}
+  paintAddChips();
 }
 function openingAdd(){
   resetAdd();
@@ -2742,8 +2857,35 @@ document.addEventListener("keydown", function(ev){
 
 /* 추가 카드 */
 if(addCatBtn) addCatBtn.addEventListener("click", function(ev){ ev.stopPropagation(); openAddPop("cat", addCatBtn); });
-if(addWhenBtn) addWhenBtn.addEventListener("click", function(ev){ ev.stopPropagation(); openAddPop("when", addWhenBtn); });
-if(addDlBtn) addDlBtn.addEventListener("click", function(ev){ ev.stopPropagation(); openAddPop("deadline", addDlBtn); });
+if(addWhenBtn) addWhenBtn.addEventListener("click", function(ev){ ev.stopPropagation(); addPanelOpen("when"); });
+if(addDlBtn) addDlBtn.addEventListener("click", function(ev){ ev.stopPropagation(); addPanelOpen("deadline"); });
+if(addPanel) addPanel.addEventListener("click", function(ev){
+  var b = ev.target.closest ? ev.target.closest("button") : null;
+  if(!b) return;
+  ev.stopPropagation();
+  if(b.hasAttribute("data-tab")){ addTab = b.getAttribute("data-tab"); addCalMonth = null; paintAddChips(); return; }
+  if(b.hasAttribute("data-m")){ var m = +b.getAttribute("data-m"); addCalMonth = new Date(addCalMonth.getFullYear(), addCalMonth.getMonth() + m, 1); paintAddPanel(); return; }
+  var q = b.getAttribute("data-q"), d = b.getAttribute("data-d");
+  if(q){
+    var kind = q.charAt(0), val = q.slice(2);
+    if(kind === "w"){ addDraft.when = val; addDraft.whenDate = ""; }
+    else if(kind === "d"){ addDraft.whenDate = val; addDraft.when = ""; }
+    else if(kind === "x"){ addDraft.deadline = val; }
+    paintAddChips(); return;
+  }
+  if(d){
+    if(addTab === "deadline") addDraft.deadline = (addDraft.deadline === d ? "" : d);
+    else {
+      if(addDraft.whenDate === d){ addDraft.whenDate = ""; addDraft.when = ""; }
+      else if(d === ymd(today())){ addDraft.when = "today"; addDraft.whenDate = ""; }
+      else { addDraft.whenDate = d; addDraft.when = ""; }
+    }
+    paintAddChips();
+  }
+});
+/* 제목이나 메모를 다시 누르면 패널을 접고 키보드로 */
+if(addTitleIn) addTitleIn.addEventListener("focus", function(){ if(addTab){ addTab = ""; paintAddChips(); } });
+if(addNotesIn) addNotesIn.addEventListener("focus", function(){ if(addTab){ addTab = ""; paintAddChips(); } });
 if(addNotesIn) addNotesIn.addEventListener("input", function(){
   addNotesIn.style.height = "auto"; addNotesIn.style.height = Math.min(addNotesIn.scrollHeight, 200) + "px";
 });
