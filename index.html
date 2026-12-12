@@ -2,7 +2,7 @@
 <html lang="ko" data-wide data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="description" content="GitHub 저장소(todo-data)와 동기화되는 할 일 관리 웹앱. 피클 미니앱과 같은 목록을 씁니다.">
@@ -637,7 +637,6 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
 .nlhint b{color:var(--ink-2)}
 .nlspin{display:inline-block;vertical-align:-1px;margin-right:6px;width:11px;height:11px;border-radius:50%;border:2px solid var(--blue-line);border-top-color:var(--blue);animation:nlspin .8s linear infinite}
 @keyframes nlspin{to{transform:rotate(360deg)}}
-.nl-focus .mnav .strip{display:none}
 .nl-focus .nlbar{bottom:calc(8px + var(--kb,0px))}
 @media (max-width:899px){ .nl-focus .toast{top:calc(10px + env(safe-area-inset-top));bottom:auto} }
 @media (min-width:900px){
@@ -724,6 +723,13 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
 @media (min-width:900px){
   .modal.qadd{top:12vh;bottom:auto;left:0;right:0;max-width:520px;transform:translateY(-14px);opacity:0}
   .modal.qadd.on{transform:none;opacity:1}
+}
+
+/* + 추가 카드: 모바일은 키보드 바로 위(--kb = 키보드 높이) */
+@media (max-width:899px){
+  .modal.qadd{top:auto;bottom:max(calc(10px + var(--kb,0px)),calc(10px + env(safe-area-inset-bottom)));
+    transform:translateY(14px);transition:transform .2s ease,opacity .2s ease,bottom .18s ease,visibility 0s linear .2s}
+  .modal.qadd.on{transform:none;transition:transform .2s ease,opacity .2s ease,bottom .18s ease,visibility 0s}
 }
 </style>
 </head>
@@ -2221,7 +2227,8 @@ function openingAdd(){
   if(state.view === "today"){ addDraft.when = "today"; }
   paintAddChips();
   openSheet(addModal);
-  setTimeout(function(){ try{ addTitleIn.focus(); }catch(e){} }, 120);
+  nlKb();
+  setTimeout(function(){ try{ addTitleIn.focus(); }catch(e){} nlKb(); }, 120);
 }
 function addWhenValue(){
   if(addDraft.whenDate) return addDraft.whenDate;
@@ -2967,6 +2974,8 @@ function nlKb(){
   var kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
   document.documentElement.style.setProperty("--kb", kb + "px");
 }
+document.addEventListener("focusin", function(){ setTimeout(nlKb, 60); setTimeout(nlKb, 350); });
+document.addEventListener("focusout", function(){ setTimeout(nlKb, 350); });
 if(window.visualViewport){
   window.visualViewport.addEventListener("resize", nlKb);
   window.visualViewport.addEventListener("scroll", nlKb);
