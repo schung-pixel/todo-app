@@ -1,40 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192" role="img" aria-label="할 일">
   <defs>
-    <linearGradient id="outerFrame" x1="0.5" y1="0" x2="0.5" y2="1">
-      <stop offset="0%" stop-color="#60A0FF"/>
+    <linearGradient id="blueBg" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#4E96FA"/>
       <stop offset="55%" stop-color="#3582F6"/>
-      <stop offset="100%" stop-color="#1E64D8"/>
-    </linearGradient>
-    <linearGradient id="innerWell" x1="0.5" y1="0" x2="0.5" y2="1">
-      <stop offset="0%" stop-color="#164FA8"/>
-      <stop offset="100%" stop-color="#2D78EB"/>
+      <stop offset="100%" stop-color="#2268DE"/>
     </linearGradient>
     <linearGradient id="whiteCard" x1="0.5" y1="0" x2="0.5" y2="1">
       <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="80%" stop-color="#FAFBFD"/>
-      <stop offset="100%" stop-color="#EDF1F7"/>
-    </linearGradient>
-    <linearGradient id="checkGrad" x1="0.5" y1="0" x2="0.5" y2="1">
-      <stop offset="0%" stop-color="#565B64"/>
-      <stop offset="100%" stop-color="#3A3E46"/>
+      <stop offset="100%" stop-color="#EEF2F8"/>
     </linearGradient>
     <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="135%">
-      <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#0C2F65" flood-opacity="0.38"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#0C2F65" flood-opacity="0.35"/>
     </filter>
   </defs>
 
-  <!-- 바깥쪽 파란 프레임 -->
-  <rect width="192" height="192" rx="43" fill="url(#outerFrame)"/>
-  <!-- 상단 미세 하이라이트 -->
-  <rect x="1.5" y="1.5" width="189" height="189" rx="41.5" fill="none" stroke="#85B8FF" stroke-opacity="0.45" stroke-width="1.5"/>
+  <!-- 전체를 채우는 파란 배경: 안드로이드 마스크(원/스쿼클)가 잘라내도 테두리 두께가 일정하게 유지됨 -->
+  <rect width="192" height="192" fill="url(#blueBg)"/>
 
-  <!-- 안쪽 파란 베벨 홈 -->
-  <rect x="15" y="15" width="162" height="162" rx="31" fill="url(#innerWell)"/>
-
-  <!-- 가운데 흰색 둥근 카드 -->
-  <rect x="21" y="21" width="150" height="150" rx="26" fill="url(#whiteCard)" filter="url(#cardShadow)"/>
-  <rect x="21.75" y="21.75" width="148.5" height="148.5" rx="25.25" fill="none" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="1.5"/>
+  <!-- 마스크 안전 영역(가운데 80% 원) 안에 들어가는 흰색 둥근 카드 -->
+  <rect x="40" y="40" width="112" height="112" rx="25" fill="url(#whiteCard)" filter="url(#cardShadow)"/>
 
   <!-- 짙은 회색 체크마크 -->
-  <path d="M58 99.5L84.5 126L135 70" fill="none" stroke="url(#checkGrad)" stroke-width="18.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M68 99.5L88 119.5L126 76" fill="none" stroke="#41454D" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
