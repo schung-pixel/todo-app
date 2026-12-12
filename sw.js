@@ -1,6 +1,6 @@
-// 할 일 PWA 서비스 워커: 설치 가능 조건 충족 + 앱 셸 캐시
+// 할 일 PWA 서비스 워커: 설치 가능 조건 충족 + 오프라인용 캐시(항상 네트워크 우선)
 // GitHub API(api.github.com) 요청은 캐시하지 않고 그대로 통과시킨다.
-var CACHE = "todo-app-v4";
+var CACHE = "todo-app-v5";
 var SHELL = ["./", "index.html", "manifest.json", "icon.svg",
   "icon-192.png", "icon-512.png", "icon-maskable-512.png",
   "icon.svg?v=2", "icon-192.png?v=2", "icon-512.png?v=2", "icon-maskable-512.png?v=2"];
@@ -31,13 +31,14 @@ self.addEventListener("fetch", function (e) {
     );
     return;
   }
+  // 매니페스트, 아이콘 등도 네트워크 우선: 새 배포가 바로 반영되고, 오프라인이면 캐시 사용
   e.respondWith(
-    caches.match(e.request).then(function (hit) {
-      return hit || fetch(e.request).then(function (res) {
+    fetch(e.request).then(function (res) {
+      if (res && res.ok) {
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
-        return res;
-      });
-    })
+      }
+      return res;
+    }).catch(function () { return caches.match(e.request); })
   );
 });
