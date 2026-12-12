@@ -749,6 +749,13 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
   .mnav .mv.on{color:var(--ink);font-weight:700}
   .mnav .mv svg{transition:color .15s}
 }
+
+/* 탭 배지: 기본 회색, 마감 지남 또는 오늘 마감이 있으면 빨강 */
+@media (max-width:899px){
+  .mv .ct,.mv.on .ct{background:#8E8E93}
+  [data-theme="dark"] .mv .ct,[data-theme="dark"] .mv.on .ct{background:#636366}
+  .mv .ct.urgent,.mv.on .ct.urgent,[data-theme="dark"] .mv .ct.urgent{background:#FF3B30}
+}
 </style>
 </head>
 <body>
@@ -1838,6 +1845,13 @@ function viewList(v){
   }
   return out;
 }
+/* 탭 배지 강조: 마감이 지났거나 오늘 마감인 미완료 할 일이 있는지 */
+function urgentView(v){
+  if(v === "logbook") return false;
+  var t0 = ymd(today()), L = viewList(v);
+  for(var i = 0; i < L.length; i++){ var d = L[i].deadline; if(d && !L[i].done && d <= t0) return true; }
+  return false;
+}
 function countView(v){
   if(v === "logbook"){ var n = 0; for(var i = 0; i < state.items.length; i++) if(state.items[i].done) n++; return n; }
   return viewList(v).length;
@@ -2100,7 +2114,7 @@ function paintNav(){
       var v3 = mvs[j].getAttribute("data-view");
       mvs[j].classList.toggle("on", v3 === state.view && !state.q.trim());
       var c2 = mvs[j].querySelector(".ct");
-      if(c2){ var n3 = countView(v3); c2.textContent = n3; c2.style.display = n3 ? "" : "none"; }
+      if(c2){ var n3 = countView(v3); c2.textContent = n3; c2.style.display = n3 ? "" : "none"; c2.classList.toggle("urgent", !!n3 && urgentView(v3)); }
     }
   }
 }
