@@ -728,8 +728,8 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
 /* + 추가 카드: 모바일은 키보드 바로 위(--kb = 키보드 높이) */
 @media (max-width:899px){
   .modal.qadd{top:auto;bottom:max(calc(10px + var(--kb,0px)),calc(10px + env(safe-area-inset-bottom)));
-    transform:translateY(14px);transition:transform .2s ease,opacity .2s ease,bottom .18s ease,visibility 0s linear .2s}
-  .modal.qadd.on{transform:none;transition:transform .2s ease,opacity .2s ease,bottom .18s ease,visibility 0s}
+    transform:translateY(10px);transition:transform .16s ease,opacity .16s ease,visibility 0s linear .16s;will-change:transform}
+  .modal.qadd.on{transform:none;transition:transform .16s ease,opacity .16s ease,bottom .1s ease,visibility 0s}
 }
 
 /* 하단 탭: 선택 음영 없음, 개수는 iOS 알림 배지처럼 빨간 원에 흰 숫자 */
@@ -2258,9 +2258,11 @@ function openingAdd(){
   resetAdd();
   if(state.view === "today"){ addDraft.when = "today"; }
   paintAddChips();
+  /* 모바일: 지난번 키보드 높이에 미리 띄우고, 누른 동작 안에서 바로 포커스(키보드 즉시 열림) */
+  if(kbLast && window.matchMedia("(max-width:899px)").matches){ kbHoldUntil = Date.now() + 900; kbApply(kbLast); void addModal.offsetHeight; }
   openSheet(addModal);
-  nlKb();
-  setTimeout(function(){ try{ addTitleIn.focus(); }catch(e){} nlKb(); }, 120);
+  try{ addTitleIn.focus({ preventScroll: true }); }catch(e){ try{ addTitleIn.focus(); }catch(e2){} }
+  setTimeout(function(){ kbHoldUntil = 0; nlKb(); }, 950);
 }
 function addWhenValue(){
   if(addDraft.whenDate) return addDraft.whenDate;
@@ -3001,13 +3003,31 @@ if(nlin && nlform){
   nlPaint();
 }
 /* 키보드가 올라올 때 입력바를 키보드 위에 붙인다(iOS 는 visualViewport 로 보정) */
-function nlKb(){
-  var vv = window.visualViewport; if(!vv) return;
-  var kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-  document.documentElement.style.setProperty("--kb", kb + "px");
+/* 키보드 높이 반영. 전체 문서가 아니라 입력바와 추가 카드에만 값을 넣고, 프레임당 한 번만 계산한다.
+   마지막으로 잰 키보드 높이를 기억해 두었다가 카드를 열 때 미리 그 위치에 띄워, 키보드가 올라오는 동안
+   카드가 튀거나 브라우저가 화면을 밀어 올리지 않게 한다. */
+var K_KBH = P + "kbh", kbNow = -1, kbRaf = 0, kbHoldUntil = 0;
+var kbLast = +(lsGet(K_KBH) || 0) || 0;
+function kbApply(px){
+  if(px === kbNow) return;
+  kbNow = px;
+  var v = px + "px";
+  if(nlbar) nlbar.style.setProperty("--kb", v);
+  if(addModal) addModal.style.setProperty("--kb", v);
 }
-document.addEventListener("focusin", function(){ setTimeout(nlKb, 60); setTimeout(nlKb, 350); });
-document.addEventListener("focusout", function(){ setTimeout(nlKb, 350); });
+function nlKb(){
+  if(kbRaf) return;
+  kbRaf = requestAnimationFrame(function(){
+    kbRaf = 0;
+    var vv = window.visualViewport; if(!vv) return;
+    var kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    if(kb < 60 && Date.now() < kbHoldUntil) return;   /* 카드를 막 열었을 때 키보드가 올라오기 전 0 값은 무시 */
+    if(kb > 120 && Math.abs(kb - kbLast) > 4){ kbLast = kb; lsSet(K_KBH, String(kb)); }
+    kbApply(kb);
+  });
+}
+document.addEventListener("focusin", function(){ nlKb(); setTimeout(nlKb, 400); });
+document.addEventListener("focusout", function(){ setTimeout(nlKb, 300); });
 if(window.visualViewport){
   window.visualViewport.addEventListener("resize", nlKb);
   window.visualViewport.addEventListener("scroll", nlKb);
