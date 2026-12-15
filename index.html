@@ -206,7 +206,6 @@ h1 .star{display:inline-block;vertical-align:-2px;width:20px;height:20px;margin-
 .rtail .mi.dl.today{color:var(--flag);font-weight:700}
 .rtail .mi.dl.over{color:var(--flag);font-weight:700}
 .rtail .mi.dl.soon{color:#D9822B}
-.rtail .mi.cl{color:var(--muted-2)}
 .rtail .mi.note{color:var(--muted-2);padding:0;font-size:11px;line-height:normal;letter-spacing:-.01em}
 .rtail .mi.note svg{fill:none;stroke:currentColor}
 .rtail .mi.tag{font-size:11px;font-weight:600;color:var(--muted-2)}
@@ -230,27 +229,6 @@ h1 .star{display:inline-block;vertical-align:-2px;width:20px;height:20px;margin-
 .notes:focus{background:var(--hover);border-color:var(--blue-line)}
 .notes::placeholder{color:var(--muted-2)}
 
-.cl{margin-top:10px;display:grid;gap:1px}
-.cli{display:flex;align-items:center;gap:9px;padding:4px 0}
-.cli .cc{
-  flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--hair-2);
-  display:grid;place-items:center;transition:background .14s,border-color .14s;
-}
-.cli .cc svg{width:9px;height:9px;fill:none;stroke:var(--on-blue);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;opacity:0}
-.cli.done .cc{background:var(--blue);border-color:var(--blue)}
-.cli.done .cc svg{opacity:1}
-.cli input{
-  flex:1;min-width:0;height:24px;border:0;background:none;outline:none;padding:0;
-  font-size:13.5px;letter-spacing:-.015em;color:var(--ink);
-}
-.cli.done input{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--muted-2)}
-.cli input::placeholder{color:var(--muted-2)}
-.cli .cx{flex:none;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:var(--muted-2);font-size:14px;line-height:1;opacity:0;transition:opacity .14s,background .14s}
-.cli:hover .cx{opacity:1}
-.cli .cx:active{background:var(--hover);color:var(--flag)}
-.cladd{display:inline-flex;align-items:center;gap:6px;margin-top:4px;height:26px;padding:0 6px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--muted)}
-.cladd:active{background:var(--hover)}
-.cladd .p{font-size:14px;font-weight:400;color:var(--muted-2)}
 
 .etools{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--hair)}
 .etool{
@@ -570,7 +548,6 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
 .tin{font-size:16.5px;font-weight:600}
 .rtail .mi{font-size:12px;color:var(--muted)}
 .notes{font-size:14px}
-.cli input{font-size:14.5px}
 .etool{height:30px;background:var(--hover);border-radius:999px}
 .empty{padding:70px 24px}
 .empty .ic{background:var(--hover)}
@@ -1027,9 +1004,9 @@ window.I18N = (function(){
     "새 할 일":"New To-Do","할 일 제목":"To-do title","메모":"Notes","분류":"Tag","언제":"When","마감":"Deadline","마감일":"Deadline",
     "이전 달":"Previous month","다음 달":"Next month","저장":"Save","닫기":"Close","내일":"Tomorrow","어제":"Yesterday",
     "다음 주":"Next week","주말":"Weekend","언젠가":"Someday","없음":"None","금요일":"Friday","다음 주 금":"Next Fri",
-    "저녁":"Evening","지난 마감":"Overdue","제목":"Title","항목":"Item","새 항목":"New item","체크리스트":"Checklist",
+    "저녁":"Evening","지난 마감":"Overdue","제목":"Title",
     "메모 있음":"Has notes","삭제":"Delete","정말 삭제?":"Delete?","정하기":"Set","날짜 지정":"Pick a date",
-    "완료 취소":"Mark as not done","완료 표시":"Mark as done","체크리스트 완료":"Complete checklist item","체크리스트 항목 삭제":"Delete checklist item",
+    "완료 취소":"Mark as not done","완료 표시":"Mark as done",
     "자동 저장":"Saved automatically","저장 중…":"Saving…","저장 실패":"Couldn't save","저장 대기":"Waiting to save",
     /* 분류 */
     "업무":"Work","금융":"Finance","생활":"Personal","세무":"Tax","기타":"Other",
@@ -1985,11 +1962,6 @@ function dlInfo(it){
   var text = n < 0 ? mdShort(d) : (n === 0 ? L("오늘") : (n === 1 ? L("내일") : mdShort(d)));
   return { text: text, cls: cls };
 }
-function clCount(it){
-  var t = it.checklist.length, d = 0;
-  for(var i = 0; i < t; i++) if(it.checklist[i].done) d++;
-  return { done: d, total: t };
-}
 
 /* ── 아이콘 ───────────────────────────────────────────── */
 var IC = {
@@ -2005,7 +1977,6 @@ var IC = {
   tag: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9.2 3.4H15a1.6 1.6 0 0 1 1.6 1.6v5.8L9.6 17.8a1.8 1.8 0 0 1-2.5 0l-4.9-4.9a1.8 1.8 0 0 1 0-2.5z"/><circle cx="12.8" cy="7.2" r="1.1"/></svg>',
   note: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3.4h6.4L15.4 7.4v9.2H5z"/><path d="M11.2 3.4v4h4M7.4 11h5.2M7.4 13.6h3.4"/></svg>',
   check: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.4 10.6 8 14.2 15.6 6.4"/></svg>',
-  cl: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.6" y="4.2" width="12.8" height="12" rx="2.4"/><path d="M6.8 10.2l2 2 4.4-4.4"/></svg>',
   search: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.9" cy="8.9" r="5.1"/><path d="M12.8 12.8 17 17"/></svg>',
   gear: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.8v1.9M10 15.3v1.9M2.8 10h1.9M15.3 10h1.9M4.9 4.9l1.4 1.4M13.7 13.7l1.4 1.4M15.1 4.9l-1.4 1.4M6.3 13.7l-1.4 1.4"/></svg>',
   plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>',
@@ -2131,18 +2102,8 @@ function rowHTML(it, ctx){
   h += "</div></div>";
   return h;
 }
-var clUid = 0;
 function editorHTML(it){
   var id = esc(it.id);
-  var cls = "";
-  for(var i = 0; i < it.checklist.length; i++){
-    var c = it.checklist[i];
-    cls += '<div class="cli' + (c.done ? " done" : "") + '" data-ci="' + i + '">'
-         +   '<button class="cc" type="button" data-role="cl-toggle" aria-label="' + L("체크리스트 완료") + '"><svg viewBox="0 0 20 20"><path d="M4.4 10.6 8 14.2 15.6 6.4"/></svg></button>'
-         +   '<input class="ccl" id="c-' + id + "-" + i + '" data-role="cl-text" data-ci="' + i + '" value="' + esc(c.text) + '" placeholder="' + L("항목") + '" maxlength="200">'
-         +   '<button class="cx" type="button" data-role="cl-del" data-ci="' + i + '" aria-label="' + L("체크리스트 항목 삭제") + '">×</button>'
-         + "</div>";
-  }
   var wi = whenInfo(it);
   var di = dlInfo(it);
   var whenLabel = wi ? wi.text : L("언제");
@@ -2755,38 +2716,6 @@ board.addEventListener("click", function(ev){
     openPop(kind, tool);
     return;
   }
-  var clt = t.closest('[data-role="cl-toggle"]');
-  if(clt){
-    var it = find(id); if(!it) return;
-    var ci = +clt.closest(".cli").getAttribute("data-ci");
-    var arr = it.checklist.slice();
-    arr[ci].done = !arr[ci].done;
-    queuePatch(id, { checklist: arr });
-    render();
-    return;
-  }
-  var cld = t.closest('[data-role="cl-del"]');
-  if(cld){
-    var it2 = find(id); if(!it2) return;
-    var ci2 = +cld.getAttribute("data-ci");
-    var arr2 = it2.checklist.slice(); arr2.splice(ci2, 1);
-    queuePatch(id, { checklist: arr2 });
-    render();
-    return;
-  }
-  if(t.closest('[data-role="cl-add"]')){
-    var it3 = find(id); if(!it3) return;
-    var arr3 = it3.checklist.slice();
-    arr3.push({ id: "c" + Date.now().toString(36), text: L("새 항목"), done: false });
-    queuePatch(id, { checklist: arr3 });
-    render();
-    setTimeout(function(){
-      var inputs = board.querySelectorAll('.row[data-id="' + id + '"] .ccl');
-      var last = inputs[inputs.length - 1];
-      if(last){ last.focus(); try{ last.select(); }catch(e){} }
-    }, 30);
-    return;
-  }
   var del = t.closest('[data-role="del"]');
   if(del){
     if(del.getAttribute("data-arm") === "0"){
@@ -2820,36 +2749,11 @@ board.addEventListener("input", function(ev){
   } else if(role === "notes"){
     var it2 = find(id); if(it2) it2.notes = t.value;
     queuePatch(id, { notes: t.value }, true);
-  } else if(role === "cl-text"){
-    var it3 = find(id); if(!it3) return;
-    var ci = +t.getAttribute("data-ci");
-    var arr = it3.checklist.slice();
-    if(!arr[ci]) return;
-    arr[ci].text = t.value;
-    it3.checklist = arr;
-    queuePatch(id, { checklist: arr }, true);
   }
 });
 
 board.addEventListener("keydown", function(ev){
   var t = ev.target;
-  if(ev.key === "Enter" && t.getAttribute && t.getAttribute("data-role") === "cl-text"){
-    ev.preventDefault();
-    var row = t.closest(".row"); if(!row) return;
-    var id = row.getAttribute("data-id");
-    var it = find(id); if(!it) return;
-    var ci = +t.getAttribute("data-ci");
-    var arr = it.checklist.slice();
-    arr.splice(ci + 1, 0, { id: "c" + Date.now().toString(36), text: L("새 항목"), done: false });
-    queuePatch(id, { checklist: arr }, true);
-    render();
-    setTimeout(function(){
-      var inputs = board.querySelectorAll('.row[data-id="' + id + '"] .ccl');
-      var nx = inputs[ci + 1];
-      if(nx){ nx.focus(); try{ nx.select(); }catch(e){} }
-    }, 30);
-    return;
-  }
   if(ev.key === "Escape"){
     closePop();
     if(state.openId){ flush(); state.openId = null; render(); }
