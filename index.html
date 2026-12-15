@@ -2102,9 +2102,7 @@ function cx(a, b){
 /* ── 행 렌더 ──────────────────────────────────────────── */
 function tailHTML(it, ctx){
   var bits = "";
-  var cl = clCount(it);
   if(it.notes) bits += '<span class="mi note" title="' + L("메모 있음") + '">' + IC.note + "</span>";
-  if(cl.total) bits += '<span class="mi cl" title="' + L("체크리스트") + " " + cl.done + "/" + cl.total + "\">" + IC.cl + cl.done + "/" + cl.total + "</span>";
   var dl = dlInfo(it);
   if(dl && !(ctx === "upcoming" && dl.cls === "" && false)){
     bits += '<span class="mi dl ' + dl.cls + '" title="' + L("마감일") + '">' + IC.flag + esc(dl.text) + "</span>";
@@ -2147,14 +2145,10 @@ function editorHTML(it){
   }
   var wi = whenInfo(it);
   var di = dlInfo(it);
-  var whenLabel = wi ? wi.text : "When";
+  var whenLabel = wi ? wi.text : L("언제");
   var dlLabel = di ? di.text : L("마감");
   var h = '<div class="ed">'
         +   '<textarea class="notes" id="n-' + id + '" data-role="notes" rows="1" placeholder="' + L("메모") + '" maxlength="5000">' + esc(it.notes) + "</textarea>"
-        +   (cls || it.checklist.length
-              ? '<div class="cl">' + cls + "</div>"
-              : '<div class="cl"></div>')
-        +   '<div style="margin-top:2px"><button class="cladd" type="button" data-role="cl-add"><span class="p">＋</span>' + L("체크리스트") + '</button></div>'
         +   '<div class="etools">'
         +     '<button class="etool when' + (wi ? " set" : "") + '" type="button" data-role="tool" data-tool="when">' + IC.cal + esc(whenLabel) + "</button>"
         +     '<button class="etool dl' + (di ? " set" : "") + '" type="button" data-role="tool" data-tool="deadline">' + IC.flag + esc(dlLabel) + "</button>"
@@ -2240,7 +2234,6 @@ function searchList(q){
   for(var i = 0; i < state.items.length; i++){
     var it = state.items[i];
     var hay = it.title + " " + it.notes + " " + it.category;
-    for(var j = 0; j < it.checklist.length; j++) hay += " " + it.checklist[j].text;
     if(hay.toLowerCase().indexOf(lq) >= 0) out.push(it);
   }
   out.sort(cx);
