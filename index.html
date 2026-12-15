@@ -207,7 +207,7 @@ h1 .star{display:inline-block;vertical-align:-2px;width:20px;height:20px;margin-
 .rtail .mi.dl.over{color:var(--flag);font-weight:700}
 .rtail .mi.dl.soon{color:#D9822B}
 .rtail .mi.cl{color:var(--muted-2)}
-.rtail .mi.note{color:var(--muted-2)}
+.rtail .mi.note{color:var(--muted-2);padding:0;font-size:11px;line-height:normal;letter-spacing:-.01em}
 .rtail .mi.note svg{fill:none;stroke:currentColor}
 .rtail .mi.tag{font-size:11px;font-weight:600;color:var(--muted-2)}
 .rtail .mi.eve{color:var(--blue)}
@@ -792,6 +792,16 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
 .qa-ic.dl.set.open{background:var(--flag);color:#fff}
 
 #aiClear[hidden],.btn[hidden]{display:none!important}
+
+/* 목록 행: 제목과 언제/마감을 한 줄에. 길면 제목만 말줄임 */
+.rline{flex-wrap:nowrap}
+.row:not(.open) .rline{align-items:center}
+.row:not(.open) .rtail{padding-top:0}
+.row:not(.open) .rt{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal;overflow-wrap:normal}
+.rtail{flex:0 0 auto;flex-wrap:nowrap;max-width:none;overflow:visible}
+.row.open .rtail{flex-wrap:wrap;flex-shrink:1;min-width:0}
+/* 탭 배지 테두리 제거 */
+@media (max-width:899px){ .mv .ct,.mv.on .ct{box-shadow:none} }
 </style>
 </head>
 <body>
