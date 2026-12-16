@@ -1879,18 +1879,6 @@ function normWhen(v){
   var d = parseYmd(s);
   return d ? ymd(d) : "";
 }
-function normCL(arr){
-  var out = [];
-  if(!Array.isArray(arr)) return out;
-  for(var i = 0; i < arr.length; i++){
-    var x = arr[i];
-    if(!x || typeof x !== "object") continue;
-    var t = String(x.text == null ? "" : x.text).trim();
-    if(!t) continue;
-    out.push({ id: String(x.id || ("c" + i + "-auto")), text: t.slice(0, 200), done: !!x.done });
-  }
-  return out.slice(0, 100);
-}
 function norm(o){
   if(!o || typeof o !== "object") o = {};
   var id = String(o.id == null ? "" : o.id);
@@ -1902,7 +1890,6 @@ function norm(o){
     id: id,
     title: String(o.title == null ? "" : o.title).slice(0, 200),
     notes: typeof o.notes === "string" ? o.notes.slice(0, 5000) : "",
-    checklist: normCL(o.checklist),
     when: normWhen(o.when),
     evening: !!o.evening,
     deadline: dlD ? ymd(dlD) : "",
@@ -2530,7 +2517,7 @@ function submitAdd(){
   var deadline = addDraft.deadline || "";
   if(deadline && !parseYmd(deadline)) deadline = "";
   var fields = {
-    title: title, notes: (addNotesIn && addNotesIn.value || "").trim(), checklist: [],
+    title: title, notes: (addNotesIn && addNotesIn.value || "").trim(),
     when: when, evening: evening,
     deadline: deadline, due: deadline,
     category: addDraft.cat || "기타"
@@ -3147,7 +3134,7 @@ function nlFields(r){
   if(!when && state.view === "today") when = ymd(today());
   return {
     title: (r.title || "").replace(/\s+/g, " ").trim().slice(0, 200),
-    notes: "", checklist: [],
+    notes: "",
     when: when, evening: !!r.evening && when === ymd(today()),
     deadline: r.deadline || "", due: r.deadline || "",
     category: r.category || "기타"

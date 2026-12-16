@@ -54,7 +54,6 @@ Things 3 를 참고한 구성입니다.
     "done": false,
     "createdAt": "2026-12-11",
     "notes": "",
-    "checklist": [],
     "when": "2026-12-15",
     "evening": false,
     "deadline": "2026-12-20"
@@ -69,4 +68,3 @@ Things 3 를 참고한 구성입니다.
 | `when` | 언제 할지 — `YYYY-MM-DD`, `someday`, 빈 값(날짜 없음) |
 | `evening` | `when` 이 오늘일 때 저녁 구분 |
 | `notes` | 메모 |
-| `checklist` | 항상 빈 배열 `[]`. 앱에서 체크리스트 기능은 제거했고, 피클 미니앱 호환을 위해 필드만 유지 |
