@@ -779,6 +779,9 @@ h1 .star{width:27px;height:27px;margin:0;fill:currentColor}
 .row.open .rtail{flex-wrap:wrap;flex-shrink:1;min-width:0}
 /* 탭 배지 테두리 제거 */
 @media (max-width:899px){ .mv .ct,.mv.on .ct{box-shadow:none} }
+
+/* 오늘 완료(다음 날까지 남음) 표시 */
+.row.done:not(.log) .rt{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -1896,6 +1899,7 @@ function norm(o){
     due: dlD ? ymd(dlD) : "",
     category: (typeof o.category === "string" && o.category) ? o.category : "기타",
     done: !!o.done,
+    doneAt: (o.done && typeof o.doneAt === "string") ? o.doneAt : "",
     createdAt: typeof o.createdAt === "string" ? o.createdAt : ""
   };
 }
@@ -1914,8 +1918,17 @@ function isOverdue(it){
   var d = dlDate(it);
   return !!(d && diffDays(d, today()) < 0);
 }
+/* 오늘 완료한 할 일은 다음 날까지 원래 목록에 남는다(완료 표시된 채). 날짜가 바뀌면 완료 탭으로 */
+/* 날짜가 바뀐 뒤 앱으로 돌아오면 다시 그려서, 어제 완료한 항목을 완료 탭으로 보낸다 */
+var renderDay = "";
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState === "visible" && renderDay && renderDay !== ymd(today())){ renderDay = ymd(today()); try{ render(); }catch(e){} }
+});
+setInterval(function(){ if(renderDay && renderDay !== ymd(today())){ renderDay = ymd(today()); try{ render(); }catch(e){} } }, 60000);
+function stays(it){ return !!(it.done && it.doneAt && it.doneAt === ymd(today())); }
+function live(it){ return !it.done || stays(it); }
 function inToday(it){
-  if(it.done) return false;
+  if(!live(it)) return false;
   var d = dlDate(it);
   if(d && diffDays(d, today()) <= 0) return true;
   var w = whenDate(it);
@@ -1929,8 +1942,8 @@ function isFuture(it){
   if(w && diffDays(w, today()) > 0) return true;
   return false;
 }
-function inUpcoming(it){ return !it.done && !inToday(it) && isFuture(it); }
-function inAnytime(it){ return !it.done && !inToday(it) && !isFuture(it); }
+function inUpcoming(it){ return live(it) && !inToday(it) && isFuture(it); }
+function inAnytime(it){ return live(it) && !inToday(it) && !isFuture(it); }
 
 function whenInfo(it){
   if(!it.when) return null;
@@ -2020,8 +2033,8 @@ function viewList(v){
   var out = [];
   for(var i = 0; i < state.items.length; i++){
     var it = state.items[i];
-    if(v === "logbook"){ if(it.done) out.push(it); continue; }
-    if(v === "inbox"){ if(!it.done) out.push(it); continue; }
+    if(v === "logbook"){ if(it.done && !stays(it)) out.push(it); continue; }
+    if(v === "inbox"){ if(live(it)) out.push(it); continue; }
     if(v === "today"){ if(inToday(it)) out.push(it); continue; }
     if(v === "upcoming"){ if(inUpcoming(it)) out.push(it); continue; }
     if(v === "anytime"){ if(inAnytime(it)) out.push(it); continue; }
@@ -2036,8 +2049,10 @@ function urgentView(v){
   return false;
 }
 function countView(v){
-  if(v === "logbook"){ var n = 0; for(var i = 0; i < state.items.length; i++) if(state.items[i].done) n++; return n; }
-  return viewList(v).length;
+  if(v === "logbook") return viewList(v).length;
+  var LV2 = viewList(v), n = 0;
+  for(var i = 0; i < LV2.length; i++) if(!LV2[i].done) n++;
+  return n;
 }
 
 /* ── 정렬 ─────────────────────────────────────────────── */
@@ -2114,7 +2129,13 @@ function editorHTML(it){
 /* ── 본문 렌더 ────────────────────────────────────────── */
 function groupsFor(v){
   var list = viewList(v).slice();
-  list.sort(cx);
+  /* 오늘 완료한 항목은 체크한 자리에 그대로 둔다(완료 여부를 빼고 정렬) */
+  if(v !== "logbook") list.sort(function(x, y){ var dx = x.done, dy = y.done; x.done = y.done = false; var r = cx(x, y); x.done = dx; y.done = dy; return r; });
+  else list.sort(cx);
+  if(v === "logbook") return list.length ? [{ label: "", items: list }] : [];
+  return groupsCore(v, list);
+}
+function groupsCore(v, list){
   var groups = [], map = {}, i, it, key, label;
 
   if(v === "upcoming"){
@@ -2154,9 +2175,6 @@ function groupsFor(v){
     return groups;
   }
 
-  if(v === "logbook"){
-    return list.length ? [{ label: "", items: list }] : [];
-  }
 
   /* inbox · anytime: 분류별 Heading */
   if(v === "anytime"){
@@ -2189,6 +2207,7 @@ function searchList(q){
 }
 
 function render(){
+  renderDay = ymd(today());
   var ae = document.activeElement;
   var fid = (ae && ae.id) ? ae.id : "";
   var sel = null;
@@ -2207,7 +2226,7 @@ function render(){
   } else {
     groups = groupsFor(v);
     vTitle.innerHTML = '<span class="vico vico-' + v + '">' + (v === "today" ? IC.star : VIEWS[v].icon) + "</span>" + VIEWS[v].name;
-    var n = viewList(v).length;
+    var n = countView(v);
     var sub = "";
     if(v === "today") sub = LT("{d} · {n}개", { d: longToday(), n: n });
     else if(v === "inbox") sub = n ? LT("{n}개 남음 · 분류별", { n: n }) : L("모두 비었어요");
@@ -2221,7 +2240,7 @@ function render(){
     var grp = groups[g];
     if(grp.label){
       html += '<div class="hd"><span class="hn">' + esc(L(grp.label)) + "</span>"
-            + "<span class=\"hc\">" + grp.items.length + "</span></div>";
+            + "<span class=\"hc\">" + (grp.count != null ? grp.count : grp.items.filter(function(x){ return !x.done || state.view === "logbook"; }).length) + "</span></div>";
     }
     for(var k = 0; k < grp.items.length; k++){
       html += rowHTML(grp.items[k], searchMode ? "search" : v);
@@ -2377,10 +2396,11 @@ function toggleDone(id){
   var it = find(id);
   if(!it) return;
   var want = !it.done;
-  it.done = want;
-  if(state.view === "today" && want) state.openId = null;
+  var at = want ? ymd(today()) : "";
+  it.done = want; it.doneAt = at;
+  if(want && state.openId === id) state.openId = null;
   render();
-  S.update(id, { done: want });
+  S.update(id, { done: want, doneAt: at });
 }
 
 /* ── 새 할 일 ─────────────────────────────────────────── */
